@@ -14,10 +14,17 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 command -v rsvg-convert >/dev/null || { echo "rsvg-convert yok: brew install librsvg" >&2; exit 1; }
 
-# 1. Derle
-swift build -c release --product Plaatje
+# 1. Derle: evrensel ikili (Apple Silicon + Intel). CI hangi mimaride çalışırsa
+#    çalışsın dmg her iki Mac'te de yerel çalışır. Kaynak paketi yerel derlemeden alınır.
+for ARCH in arm64 x86_64; do
+  swift build -c release --product Plaatje --arch "$ARCH"
+done
 BIN="$(swift build -c release --show-bin-path)"
-cp "$BIN/Plaatje" "$APP/Contents/MacOS/Plaatje"
+lipo -create \
+  "$(swift build -c release --arch arm64 --show-bin-path)/Plaatje" \
+  "$(swift build -c release --arch x86_64 --show-bin-path)/Plaatje" \
+  -output "$APP/Contents/MacOS/Plaatje"
+lipo -info "$APP/Contents/MacOS/Plaatje"
 
 # 2. Paket kaynakları: yazı tipleri ve OFL lisansları (SwiftPM kaynak paketinden)
 FONTS="$(find "$BIN/Plaatje_Plaatje.bundle" -type d -name Fonts | head -n 1)"

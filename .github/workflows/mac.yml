@@ -13,7 +13,13 @@ jobs:
     # Açık depoda her main itişinde bir kez (etiket itişi çift çalıştırmasın);
     # gizli depoda yalnız etiketle ya da elle (Mac kotası).
     if: (github.repository == 'a-guer/plaatje-app' && !startsWith(github.ref, 'refs/tags/')) || (github.repository != 'a-guer/plaatje-app' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'))
-    runs-on: macos-26
+    # macOS arm64 makinelerinde GitHub genelinde kapasite sıkıntısı var (2026-11/12):
+    # aynı iş Intel macOS 26'da da başlar; hangisi makine bulursa yapıtı o bırakır.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -31,9 +37,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .build
-          key: mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          key: mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+            mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
 
       - name: librsvg
         run: brew install librsvg
@@ -126,13 +132,13 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .build
-          key: mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          key: mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
 
       - name: Yapıtlar
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: plaatje-mac
+          name: plaatje-mac${{ matrix.os == 'macos-26-intel' && '-intel' || '' }}
           path: |
             paket/Plaatje-*.dmg
             ekran/*.png
