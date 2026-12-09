@@ -110,6 +110,10 @@ jobs:
           cek kart-fazla kart-fazla "$RUNNER_TEMP/veri-dolu"
           cek kart-hata kart-hata "$RUNNER_TEMP/veri-dolu"
           cek kart-uzun kart-uzun "$RUNNER_TEMP/veri-dolu"
+          cek kart-iskelet-yalin kart-iskelet-yalin "$RUNNER_TEMP/veri-dolu"
+          cek kart-yalin kart-yalin "$RUNNER_TEMP/veri-dolu"
+          cek kart-iskelet-fiil kart-iskelet-fiil "$RUNNER_TEMP/veri-dolu"
+          cek kart-fiil kart-fiil "$RUNNER_TEMP/veri-dolu"
           ls -la ekran
           # SVG önbelleği üretildi mi (WebKit rasterleştirici çalıştı mı)?
           find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -20 || true

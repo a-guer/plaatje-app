@@ -64,6 +64,14 @@ final class OkumaFaresi {
         baloncuk = nil
     }
 
+    /// Üstüne kart açıldı: açık ya da bekleyen baloncuk kapanır; tıklamadaki gibi fare sözcükten
+    /// ayrılana dek yeniden açılmaz.
+    func kapat() {
+        bekleme?.cancel()
+        bastirilan = ustunde
+        baloncuk = nil
+    }
+
     func sifirla() {
         bekleme?.cancel()
         ayrilis?.cancel()

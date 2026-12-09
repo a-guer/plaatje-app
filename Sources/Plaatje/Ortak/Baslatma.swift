@@ -36,6 +36,12 @@ struct Baslatma: Equatable, Sendable {
         case kartFazla = "kart-fazla"
         /// Kart içeriği alınamadı (bağlantı yok): sakin not ve "Yeniden dene".
         case kartHata = "kart-hata"
+        /// Üstten sabitlenme çiftleri: parçasız isim (fiets) ve parçalı fiil (opbellen); iskelet ve
+        /// içeriğin gecikmeli geldiği hâl. Kelime iki görüntüde aynı yerde durmalı.
+        case kartIskeletYalin = "kart-iskelet-yalin"
+        case kartYalin = "kart-yalin"
+        case kartIskeletFiil = "kart-iskelet-fiil"
+        case kartFiil = "kart-fiil"
         /// Kart, 900 pt yüksek ayrı bir pencerede: tuvaldeki tam ölçüler görünsün (CI ekranı kısa).
         case kartUzun = "kart-uzun"
 
@@ -44,7 +50,7 @@ struct Baslatma: Equatable, Sendable {
         var kartMi: Bool {
             switch self {
             case .kart, .kartIskelet, .kartCiziliyor, .kartCizilemedi, .kartYarin, .kartParcasiz, .kartFazla, .kartHata,
-                 .kartUzun: true
+                 .kartUzun, .kartIskeletYalin, .kartYalin, .kartIskeletFiil, .kartFiil: true
             default: false
             }
         }
@@ -52,7 +58,11 @@ struct Baslatma: Equatable, Sendable {
         /// Ekran görüntüsünde kartı açılan kelime (örnek verideki lemma).
         var kartKelimesi: String? {
             guard kartMi else { return nil }
-            return self == .kartParcasiz ? "fiets" : "ziekenhuis"
+            switch self {
+            case .kartParcasiz, .kartIskeletYalin, .kartYalin: return "fiets"
+            case .kartIskeletFiil, .kartFiil: return "opbellen"
+            default: return "ziekenhuis"
+            }
         }
 
         var kartFazlaAcik: Bool { self == .kartFazla }
@@ -71,7 +81,8 @@ struct Baslatma: Equatable, Sendable {
     }
 
     /// Ekran görüntüsü için kartın durumunu sabitler (yalnız ekran modunda; bellekte, diske yazılmaz).
-    enum KartZorlamasi: Sendable { case iskelet, ciziliyor, cizilemedi, yarin, hata }
+    /// `gecikmeli`: kart iskeletle açılır, içerik biraz sonra gelir (gerçek akıştaki gibi).
+    enum KartZorlamasi: Sendable { case iskelet, ciziliyor, cizilemedi, yarin, hata, gecikmeli }
 
     /// Ekran görüntüsü için Oku'nun çözüm durumunu sabitler (yalnız ekran modunda).
     enum OkuZorlamasi: Sendable { case cozuluyor, hata, ayarYok }
@@ -110,7 +121,8 @@ struct Baslatma: Equatable, Sendable {
     var kartZorlamasi: KartZorlamasi? {
         guard ekranModu else { return nil }
         switch ekran {
-        case .kartIskelet: return .iskelet
+        case .kartIskelet, .kartIskeletYalin, .kartIskeletFiil: return .iskelet
+        case .kartYalin, .kartFiil: return .gecikmeli
         case .kartCiziliyor: return .ciziliyor
         case .kartCizilemedi: return .cizilemedi
         case .kartYarin: return .yarin

@@ -86,6 +86,15 @@ enum EkranGoruntusu {
         let zorlama = Baslatma.simdiki.kartZorlamasi
         let isi = kayit.kart.map { CizimIsi.kelime(a, anlam: $0.anlam) }
         switch zorlama {
+        case .gecikmeli:
+            // İskeletle açılır; içerik az sonra gelir (gerçek akıştaki gibi), kart üstten sabit kalmalı.
+            let tam = kayit
+            kayit.kart = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(900))
+                durum.kelimeler[a] = tam
+                FileHandle.standardError.write(Data("ekran: kart \(lemma) içerik geldi\n".utf8))
+            }
         case .iskelet, .hata:
             // Yeni kelime: içerik ve resim henüz yok (hatada içerik alınamadı).
             kayit.kart = nil

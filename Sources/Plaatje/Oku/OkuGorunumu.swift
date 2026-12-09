@@ -236,6 +236,10 @@ private struct SayfaGorunumu: View {
             BaloncukKatmani(capa: capa, baloncuk: acik, parcalar: hazir.parcalar, olcu: olcu)
         }
         .onAppear { fareyiBagla() }
+        // Kart açılınca açık ya da bekleyen baloncuk kapanır (örtünün üstünde keskin kalmasın).
+        .onChange(of: kartAcik) { _, acik in
+            if acik { fare.kapat() }
+        }
         .task(id: "\(deneme)|\(durum.ayarlarTamam)") { await coz() }
     }
 

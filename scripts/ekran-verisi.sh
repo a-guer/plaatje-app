@@ -84,9 +84,13 @@ metin $E "Recept: Hollandse pannenkoeken" yapistirma 2025-10-12T09:00:00Z \
 # Kelime kartları (Görev 12): ziekenhuis = ziek + huis (iki parça simgesiyle), fiets parçasız.
 cp "$SVG/ziek.svg" "$K/parcalar/ziek.svg"
 cp "$SVG/huis.svg" "$K/parcalar/huis.svg"
+# opbellen = op + bellen: isim olmayan parçalı kelime (kartın üstten sabitlenmesi).
+cp "$SVG/op.svg" "$K/parcalar/op.svg"
+cp "$SVG/bellen.svg" "$K/parcalar/bellen.svg"
 kart() { # lemma → "kart":{…} JSON parçası (yoksa boş)
   case $1 in
     ziekenhuis) printf '%s' ',"kart":{"anlam":"hastane","aha":"Hollandaca hastaneye düz Türkçeyle \"hastalar evi\" der. Resimdeki evi hatırla, kelime kendiliğinden gelir.","artikel":"het","cogul":"ziekenhuizen","parcalar":[{"anahtar":"ziek","metin":"zieken","anlam":"hastalar"},{"anahtar":"huis","metin":"huis","anlam":"ev"}],"aile":["huiswerk","warenhuis","ziekenwagen"],"ornek":{"nl":"Haar oma ligt al een week in het ziekenhuis.","tr":"Büyükannesi bir haftadır hastanede yatıyor."},"ayrilabilir":[]}' ;;
+    opbellen) printf '%s' ',"kart":{"anlam":"telefon etmek","aha":"Zili (bellen) yukarı (op) kaldır: Hollandaca telefon açmak böyle kurulur.","parcalar":[{"anahtar":"op","metin":"op","anlam":"yukarı"},{"anahtar":"bellen","metin":"bellen","anlam":"zil çalmak"}],"aile":["opstaan","aanbellen"],"ornek":{"nl":"Ik bel je morgen op.","tr":"Seni yarın ararım."},"ayrilabilir":["ik bel op","ik belde op"]}' ;;
     fiets) printf '%s' ',"kart":{"anlam":"bisiklet","aha":"Hollanda'"'"'da herkesin bir \"fiets\"i var; resimdeki iki tekerleği hatırla.","artikel":"de","cogul":"fietsen","parcalar":[],"aile":[],"ornek":{"nl":"Mijn fiets staat voor de deur.","tr":"Bisikletim kapının önünde duruyor."},"ayrilabilir":[]}' ;;
   esac
 }

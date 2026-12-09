@@ -189,6 +189,13 @@ import PlaatjeCore
         for (a, b) in ciftler { #expect(b < a) }
     }
 
+    @Test func sabitUstKaydirmasi() {
+        // Kart, üstü dış payda (16) duran alanın içinde üste hizalı; kaydırma ust − disPay.
+        #expect(KartOlcu.ustKaydirmasi(ust: nil) == 0)
+        #expect(KartOlcu.ustKaydirmasi(ust: KartOlcu.disPay) == 0)
+        #expect(KartOlcu.ustKaydirmasi(ust: 120) == 104)
+    }
+
     @Test func ustKonumIlkYukseklikleOrtalanirSonraSabit() {
         // İlk ölçülen yükseklikle ortalanır; içerik gelince kart aşağı uzar, üst kenar yerinde kalır.
         #expect(KartOlcu.ustKonum(alan: 900, kart: 500) == 200)

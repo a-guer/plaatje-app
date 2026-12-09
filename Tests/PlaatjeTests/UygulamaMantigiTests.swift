@@ -86,6 +86,19 @@ import PlaatjeCore
         #expect(b("kart-uzun").ekran?.kartKelimesi == "ziekenhuis")
         #expect(b("kart-uzun").kartZorlamasi == nil)
         #expect(b("kart").ekran?.uzunPencere == false)
+        // Üstten sabitlenme çiftleri: aynı kelime önce iskelet, sonra içerik gecikmeli gelir.
+        for ad in ["kart-iskelet-yalin", "kart-yalin", "kart-iskelet-fiil", "kart-fiil"] {
+            #expect(b(ad).ekran?.kartMi == true)
+            #expect(b(ad).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
+        }
+        #expect(b("kart-iskelet-yalin").ekran?.kartKelimesi == "fiets")
+        #expect(b("kart-yalin").ekran?.kartKelimesi == "fiets")
+        #expect(b("kart-iskelet-fiil").ekran?.kartKelimesi == "opbellen")
+        #expect(b("kart-fiil").ekran?.kartKelimesi == "opbellen")
+        #expect(b("kart-iskelet-yalin").kartZorlamasi == .iskelet)
+        #expect(b("kart-iskelet-fiil").kartZorlamasi == .iskelet)
+        #expect(b("kart-yalin").kartZorlamasi == .gecikmeli)
+        #expect(b("kart-fiil").kartZorlamasi == .gecikmeli)
         // Pencere boyutu: uzun 1280×900; "Daha fazla" kaydırmalı düzeni (üst solma) görünsün diye kısa.
         #expect(b("kart-uzun").ekran?.pencereBoyutu == CGSize(width: 1280, height: 900))
         #expect(b("kart-fazla").ekran?.pencereBoyutu == CGSize(width: 1280, height: 640))

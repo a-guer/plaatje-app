@@ -98,11 +98,14 @@ struct KelimeKarti: View {
     var body: some View {
         let h = hal
         kart(h)
-            // Seçim kartın konumundan bağımsız: tüm alan (eksi dış paylar) üzerinden.
-            .frame(maxHeight: alanYuksekligi > 0 ? max(alanYuksekligi - 2 * KartOlcu.disPay, 0) : .infinity)
+            // Kartın kendi yüksekliği (sarmalayan çerçevenin değil).
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { yukseklikDegisti($0) }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: ust == nil ? .center : .top)
-            .offset(y: ust ?? 0)
+            // Ölçü seçimi kartın konumundan bağımsız: tüm alan eksi dış paylar. Kutunun üstü
+            // `disPay`'de; ölçülünce kart üste hizalanır ve sabit üst kenara kaydırılır.
+            .frame(maxHeight: alanYuksekligi > 0 ? max(alanYuksekligi - 2 * KartOlcu.disPay, 0) : .infinity,
+                   alignment: ust == nil ? .center : .top)
+            .offset(y: KartOlcu.ustKaydirmasi(ust: ust))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: alanYuksekligi) { _, alan in
                 ust = alan > 0 && kartYuksekligi > 0 ? KartOlcu.ustKonum(alan: alan, kart: kartYuksekligi) : nil
             }
@@ -110,6 +113,12 @@ struct KelimeKarti: View {
 
     private func yukseklikDegisti(_ y: CGFloat) {
         kartYuksekligi = y
+        defer {
+            if durum.ekranModu {
+                FileHandle.standardError.write(Data(("ekran: kart yükseklik \(Int(y)) alan \(Int(alanYuksekligi)) "
+                    + "üst \(ust.map { "\(Int($0))" } ?? "yok")\n").utf8))
+            }
+        }
         guard alanYuksekligi > 0, y > 0 else { return }
         guard let onceki = ust else {
             ust = KartOlcu.ustKonum(alan: alanYuksekligi, kart: y)
@@ -233,8 +242,9 @@ struct KelimeKarti: View {
             if let kart = h.kart, !kart.parcalar.isEmpty {
                 KurulusPaneli(lemma: h.lemma, kart: kart)
                     .transition(.opacity)
-            } else if h.yukleniyor && h.tur == .isim {
-                // Bileşik isimlerde panel gelir: iskelet onun yerini tutar, kart aşağı uzamaz.
+            } else if h.yukleniyor && KartMantigi.cizilir(h.tur) {
+                // Parçalı kelimede panel gelir: iskelet yerini tutar. Kartın üst kenarı bu yükseklikle
+                // yerleşir; parça yoksa panel kalkar, kart alttan kısalır, kelime yerinde kalır.
                 IskeletPaneli()
                     .transition(.opacity)
             }

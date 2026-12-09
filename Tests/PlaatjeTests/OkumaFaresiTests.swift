@@ -17,6 +17,24 @@ import Testing
         #expect(f.baloncuk == 3)
     }
 
+    @Test func kartAcilincaBaloncukKapanirVeYenidenAcilmaz() async {
+        let f = fare()
+        f.sozcuk(3, true, resimli: true)
+        await bekle(150)
+        #expect(f.baloncuk == 3)
+        // Kart açıldı: fare sözcükte kalsa da baloncuk kapanır, bekleyen açılış da iptal.
+        f.kapat()
+        #expect(f.baloncuk == nil)
+        await bekle(150)
+        #expect(f.baloncuk == nil)
+        // Fare ayrılıp yeniden gelince normal davranış.
+        f.sozcuk(3, false, resimli: true)
+        await bekle(80)
+        f.sozcuk(3, true, resimli: true)
+        await bekle(150)
+        #expect(f.baloncuk == 3)
+    }
+
     @Test func resimsizSozcukteBaloncukYok() async {
         let f = fare()
         f.sozcuk(4, true, resimli: false)

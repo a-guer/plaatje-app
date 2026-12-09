@@ -196,6 +196,13 @@ struct KartOlcu: Equatable, Sendable {
         max(disPay, ((alan - kart) / 2).rounded())
     }
 
+    /// Kart, üstü `disPay`'de duran (alan − 2·disPay) yüksek kutunun içinde üste hizalanır; sabit üst
+    /// kenara (`ust`) varmak için gereken dikey kaydırma. Henüz ölçülmediyse (nil) kart ortada, 0.
+    static func ustKaydirmasi(ust: CGFloat?) -> CGFloat {
+        guard let ust else { return 0 }
+        return ust - disPay
+    }
+
     /// İçerik değişince üst kenar yerinde kalır, kart aşağı uzar; yalnız alt kenar alanı aşacaksa
     /// gerektiği kadar yukarı çıkar. Kart kısalınca üst kenar inmez.
     static func ustKonum(onceki: CGFloat, alan: CGFloat, kart: CGFloat) -> CGFloat {
