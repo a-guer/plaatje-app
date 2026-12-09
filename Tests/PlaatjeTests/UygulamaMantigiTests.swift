@@ -15,6 +15,13 @@ import PlaatjeCore
         #expect(b.ekranModu)
     }
 
+    @Test func ayarIceAktarBayragi() {
+        let b = Baslatma(argumanlar: ["Plaatje", "--ayar-ice-aktar", "/tmp/plaatje-ayarlar.json"])
+        #expect(b.ayarDosyasi?.path == "/tmp/plaatje-ayarlar.json")
+        #expect(!b.ekranModu)
+        #expect(Baslatma(argumanlar: ["Plaatje", "--ayar-ice-aktar"]).ayarDosyasi == nil)
+    }
+
     @Test func eksikDegerVeBilinmeyenBolum() {
         let b = Baslatma(argumanlar: ["Plaatje", "--ekran", "koy", "--veri"])
         #expect(b.ekran == nil)

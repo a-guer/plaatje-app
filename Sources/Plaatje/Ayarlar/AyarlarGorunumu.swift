@@ -1,6 +1,7 @@
 #if os(macOS)
 import PlaatjeCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Ayarlar (⌘,): CLIProxy bağlantısı ve çizim sınırları. Anahtar hiçbir zaman gösterilmez.
 struct AyarlarGorunumu: View {
@@ -20,6 +21,16 @@ struct AyarlarGorunumu: View {
     /// Anahtar Zinciri okuması reddedildi: sakin not, anahtar asla gösterilmez.
     @State private var erisimYok = false
 
+    @State private var dosyaSecici = false
+    @State private var dropHedef = false
+    @State private var iceAktarNotu: IceAktarNotu? = nil
+    @State private var notGorevi: Task<Void, Never>? = nil
+
+    private enum IceAktarNotu: Equatable {
+        case basarili(anahtar: Bool)
+        case hata(String)
+    }
+
     private enum DenemeDurumu: Equatable {
         case bos, deneniyor, kaydedildi
         case sonuc(BaglantiSonucu)
@@ -37,7 +48,7 @@ struct AyarlarGorunumu: View {
                 HStack(spacing: 10) {
                     durumEtiketi
                     Spacer(minLength: 8)
-                    Button("Bağlantıyı dene", action: dene)
+                    Button("Bağlantıyı dene") { dene() }
                         .buttonStyle(.glass)
                         .disabled(deneme == .deneniyor)
                     Button("Kaydet", action: kaydet)
@@ -46,6 +57,21 @@ struct AyarlarGorunumu: View {
                         .disabled(!degisti || adresGecersiz)
                 }
                 .frame(minHeight: 30)
+                HStack(spacing: 10) {
+                    Spacer(minLength: 8)
+                    Button {
+                        dosyaSecici = true
+                    } label: {
+                        Label("Ayar dosyasından içe aktar…", systemImage: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.glass)
+                    .help("plaatje-ayarlar.json dosyasından adres ve anahtarı al; dosyayı buraya da bırakabilirsin")
+                }
+                .frame(minHeight: 30)
+                if iceAktarNotu != nil {
+                    iceAktarSatiri
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             } header: {
                 Text("CLIProxy bağlantısı")
             } footer: {
@@ -81,14 +107,42 @@ struct AyarlarGorunumu: View {
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
-        .frame(width: 540, height: anahtarKayitli ? 440 : 372)
+        .frame(width: 540, height: (anahtarKayitli ? 484 : 416) + (iceAktarNotu != nil ? 40 : 0))
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: deneme)
         .animation(Tema.Hareket.uygun(hareketiAzalt), value: anahtarKayitli)
         .onAppear(perform: yukle)
         .onChange(of: eszamanli) { sinirlariKaydet() }
         .onChange(of: gunlukSinir) { sinirlariKaydet() }
-        .onChange(of: adres) { if case .sonuc = deneme { deneme = .bos } }
-        .onDisappear { denemeGorevi?.cancel() }
+        .onChange(of: adres) {
+            if case .sonuc = deneme { deneme = .bos }
+            if temizAdres != kayitliAdres { notuTemizle() }
+        }
+        .onChange(of: anahtar) { if !anahtar.isEmpty { notuTemizle() } }
+        .onDisappear { denemeGorevi?.cancel(); notGorevi?.cancel() }
+        .fileImporter(isPresented: $dosyaSecici, allowedContentTypes: [.json]) { sonuc in
+            switch sonuc {
+            case .success(let url): iceAktar(url)
+            case .failure: notuAyarla(.hata(AyarIceAktar.Hata.okunamadi.localizedDescription))
+            }
+        }
+        .dropDestination(for: URL.self) { urller, _ in
+            guard let url = urller.first(where: { $0.isFileURL && $0.pathExtension.lowercased() == "json" }) else {
+                notuAyarla(.hata("Yalnız .json ayar dosyası bırakılabilir."))
+                return false
+            }
+            return iceAktar(url)
+        } isTargeted: { dropHedef = $0 }
+        .overlay {
+            if dropHedef {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.6), lineWidth: 2)
+                    .padding(4)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: dropHedef)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: iceAktarNotu)
     }
 
     // MARK: Parçalar
@@ -159,6 +213,57 @@ struct AyarlarGorunumu: View {
         }
     }
 
+    @ViewBuilder
+    private var iceAktarSatiri: some View {
+        switch iceAktarNotu {
+        case nil:
+            EmptyView()
+        case .basarili(let anahtarKaydedildi):
+            Label {
+                Text(anahtarKaydedildi ? "Ayarlar içe aktarıldı. Anahtar kaydedildi." : "Ayarlar içe aktarıldı.")
+            } icon: {
+                Image(systemName: "checkmark.circle")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+            }
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(.opacity)
+        case .hata(let ileti):
+            Label {
+                Text(ileti)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.orange)
+            }
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(.opacity)
+        }
+    }
+
+    /// Notu gösterir ve yaklaşık 6 sn sonra yavaşça kaldırır (animasyon "Hareketi azalt"a uyar).
+    private func notuAyarla(_ not: IceAktarNotu) {
+        notGorevi?.cancel()
+        iceAktarNotu = not
+        notGorevi = Task {
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            iceAktarNotu = nil
+        }
+    }
+
+    private func notuTemizle() {
+        notGorevi?.cancel()
+        notGorevi = nil
+        iceAktarNotu = nil
+    }
+
     private func sonucEtiketi(_ s: BaglantiSonucu) -> some View {
         Label {
             Text(s.metin)
@@ -197,6 +302,7 @@ struct AyarlarGorunumu: View {
 
     private func kaydet() {
         guard degisti, !adresGecersiz else { return }
+        notuTemizle()
         kayitHatasi = nil
         if !anahtar.isEmpty {
             do {
@@ -230,7 +336,35 @@ struct AyarlarGorunumu: View {
         }
     }
 
+    /// Dosyadaki değerleri uygular, alanları doldurur ve bağlantı sınamasını kendiliğinden başlatır.
+    @discardableResult
+    private func iceAktar(_ url: URL) -> Bool {
+        switch AyarIceAktar.iceAktar(url) {
+        case .failure(let hata):
+            notuAyarla(.hata(hata.localizedDescription))
+            return false
+        case .success(let dosya):
+            let ayar = Ayarlar.oku()
+            // Dosyada adres yoksa kullanıcının yazdığı kaydedilmemiş adres korunur.
+            if dosya.adres != nil { adres = ayar.adres }
+            kayitliAdres = ayar.adres
+            eszamanli = ayar.eszamanli
+            gunlukSinir = ayar.gunlukSinir
+            if dosya.anahtar != nil {
+                anahtar = ""
+                anahtarKayitli = true
+                erisimYok = false
+            }
+            kayitHatasi = nil
+            notuAyarla(.basarili(anahtar: dosya.anahtar != nil))
+            uygula()
+            if Ayarlar.adresURL(ayar.adres) != nil { dene(otomatik: true) }
+            return true
+        }
+    }
+
     private func anahtariSil() {
+        notuTemizle()
         AnahtarZinciri.sil()
         anahtarKayitli = false
         erisimYok = false
@@ -245,7 +379,8 @@ struct AyarlarGorunumu: View {
     }
 
     /// Kaydedilmemiş alanlarla dener; anahtar alanı boşsa kayıtlı anahtarı kullanır.
-    private func dene() {
+    private func dene(otomatik: Bool = false) {
+        if !otomatik { notuTemizle() }
         denemeGorevi?.cancel()
         kayitHatasi = nil
         guard let url = Ayarlar.adresURL(temizAdres) else {

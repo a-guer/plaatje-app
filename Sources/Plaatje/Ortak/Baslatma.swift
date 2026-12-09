@@ -68,6 +68,8 @@ struct Baslatma: Equatable, Sendable {
 
     var veriKoku: URL?
     var ornek = false
+    /// `--ayar-ice-aktar <yol>`: açılışta ayar dosyasını içe aktarır (dosya silinmez).
+    var ayarDosyasi: URL?
     var koyu = false
     var anahtarReddi = false
     var ekran: EkranBolumu?
@@ -130,6 +132,8 @@ struct Baslatma: Equatable, Sendable {
                 if deger != nil { i += 1 }
             case "--ekran":
                 if let deger { ekran = EkranBolumu(rawValue: deger); i += 1 }
+            case "--ayar-ice-aktar":
+                if let deger { ayarDosyasi = Self.yol(deger, klasor: false); i += 1 }
             case "--ornek":
                 ornek = true
             case "--koyu":

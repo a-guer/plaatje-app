@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PlaatjeCore
 import SwiftUI
 
 @main
@@ -13,6 +14,11 @@ struct PlaatjeApp: App {
         let baslatma = Baslatma.simdiki
         let kok = baslatma.veriKoku ?? Baslatma.varsayilanVeriKoku()
         veriKoku = kok
+        if let dosya = baslatma.ayarDosyasi, !baslatma.otomatik {
+            if case .failure(let hata) = AyarIceAktar.iceAktar(dosya) {
+                FileHandle.standardError.write(Data("Plaatje: ayar içe aktarılamadı. \(hata.localizedDescription)\n".utf8))
+            }
+        }
         _durum = State(initialValue: try? UygulamaDurumu(kok: kok, ekranModu: baslatma.otomatik))
     }
 

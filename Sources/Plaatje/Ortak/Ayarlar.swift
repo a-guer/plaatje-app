@@ -1,5 +1,6 @@
 #if os(macOS)
 import Foundation
+import PlaatjeCore
 
 /// Ayarlar penceresindeki kalıcı değerler (anahtar hariç; o Anahtar Zinciri'ndedir).
 struct Ayarlar: Equatable, Sendable {
@@ -7,8 +8,8 @@ struct Ayarlar: Equatable, Sendable {
     static let eszamanliAnahtari = "eszamanliCizim"
     static let sinirAnahtari = "gunlukCizimSiniri"
 
-    static let eszamanliAraligi = 1...4
-    static let sinirAraligi = 10...200
+    static let eszamanliAraligi = AyarDosyasi.eszamanliAraligi
+    static let sinirAraligi = AyarDosyasi.sinirAraligi
     static let sinirAdimi = 10
     static let varsayilanEszamanli = 2
     static let varsayilanSinir = 60
@@ -33,13 +34,7 @@ struct Ayarlar: Equatable, Sendable {
         d.set(gunlukSinir, forKey: Self.sinirAnahtari)
     }
 
-    /// Yalnız `http`/`https` ve bir sunucu adı taşıyan adresler geçerlidir.
-    static func adresURL(_ metin: String) -> URL? {
-        let temiz = metin.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: temiz),
-              let sema = url.scheme?.lowercased(), sema == "http" || sema == "https",
-              let sunucu = url.host, !sunucu.isEmpty else { return nil }
-        return url
-    }
+    /// Yalnız `http`/`https` ve bir sunucu adı taşıyan adresler geçerlidir (kural PlaatjeCore'dadır).
+    static func adresURL(_ metin: String) -> URL? { AyarDosyasi.adresURL(metin) }
 }
 #endif
