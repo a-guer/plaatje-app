@@ -8,19 +8,24 @@ import Testing
 @Suite struct OkumaFaresiTests {
     private func fare() -> OkumaFaresi { OkumaFaresi(bekleme: .milliseconds(60), ayrilis: .milliseconds(30)) }
     private func bekle(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+    /// Olması gereken bir şeyi en çok 2 sn bekler: yüklü CI makinesinde ana aktör geç kalabilir
+    /// (sabit 150 ms beklemeler Intel koşucuda ara sıra yetmiyordu). Olmaması gerekenler sabit bekler.
+    private func gelene(_ kosul: () -> Bool) async {
+        for _ in 0..<200 where !kosul() { await bekle(10) }
+    }
 
     @Test func resimliSozcukteBekleyinceBaloncukAcilir() async {
         let f = fare()
         f.sozcuk(3, true, resimli: true)
         #expect(f.ustunde == 3 && f.baloncuk == nil)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
     }
 
     @Test func kartAcilincaBaloncukKapanirVeYenidenAcilmaz() async {
         let f = fare()
         f.sozcuk(3, true, resimli: true)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
         // Kart açıldı: fare sözcükte kalsa da baloncuk kapanır, bekleyen açılış da iptal.
         f.kapat()
@@ -31,7 +36,7 @@ import Testing
         f.sozcuk(3, false, resimli: true)
         await bekle(80)
         f.sozcuk(3, true, resimli: true)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
     }
 
@@ -53,21 +58,21 @@ import Testing
         f.sozcuk(3, false, resimli: true)
         await bekle(80)
         f.sozcuk(3, true, resimli: true)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
     }
 
     @Test func sozcuktenResmeGecisKopmaz() async {
         let f = fare()
         f.sozcuk(3, true, resimli: true)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         #expect(f.baloncuk == 3)
         f.sozcuk(3, false, resimli: true)
         f.resim(3, true)
         await bekle(80)
         #expect(f.ustunde == 3 && f.baloncuk == 3)
         f.resim(3, false)
-        await bekle(80)
+        await gelene { f.ustunde == nil && f.baloncuk == nil }
         #expect(f.ustunde == nil && f.baloncuk == nil)
     }
 
@@ -79,7 +84,7 @@ import Testing
         f.degisti = { son = ($0, $1); sayi += 1 }
         f.sozcuk(3, true, resimli: true)
         #expect(son.0 == 3 && son.1 == nil)
-        await bekle(150)
+        await gelene { son.1 == 3 }
         #expect(son.0 == 3 && son.1 == 3)
         f.tiklandi(3)
         #expect(son.1 == nil)
@@ -106,11 +111,11 @@ import Testing
     @Test func baskaSozcugeGecinceBaloncukKapanir() async {
         let f = fare()
         f.sozcuk(3, true, resimli: true)
-        await bekle(150)
+        await gelene { f.baloncuk == 3 }
         f.sozcuk(3, false, resimli: true)
         f.sozcuk(7, true, resimli: true)
         #expect(f.ustunde == 7 && f.baloncuk == nil)
-        await bekle(150)
+        await gelene { f.baloncuk == 7 }
         #expect(f.baloncuk == 7)
     }
 }
