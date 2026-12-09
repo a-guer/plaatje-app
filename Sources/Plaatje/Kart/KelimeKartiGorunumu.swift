@@ -313,7 +313,7 @@ struct KelimeKarti: View {
                     // Artikel gelince yerine oturur: kelime kaymaz.
                     Capsule()
                         .fill(Tema.Renk.murekkep.opacity(0.08))
-                        .frame(width: 40, height: 20)
+                        .frame(width: 44, height: 20)
                         .parilti()
                         .alignmentGuide(.firstTextBaseline) { d in d[.bottom] }
                 }
@@ -346,14 +346,16 @@ struct KelimeKarti: View {
     private func iskeletSatirlari(isim: Bool, _ olcu: KartOlcu) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             iskeletCizgisi(genislik: 150, yukseklik: olcu.anlam * 0.9, satir: (olcu.anlam * 1.22).rounded())
+            // Satır aralıkları CI görüntüsünde ölçüldü (aha satırları 26 pt arayla; yaka 36 pt aşağıda):
+            // iskelet sütunu gerçek sütunla aynı yükseklikte, kelime aynı yerde durur.
             VStack(alignment: .leading, spacing: 0) {
-                iskeletCizgisi(genislik: 420, yukseklik: 13, satir: olcu.aha * 1.5)
-                iskeletCizgisi(genislik: 300, yukseklik: 13, satir: olcu.aha * 1.5)
+                iskeletCizgisi(genislik: 420, yukseklik: 13, satir: olcu.aha + olcu.ahaSatirAraligi)
+                iskeletCizgisi(genislik: 300, yukseklik: 13, satir: olcu.aha + olcu.ahaSatirAraligi)
             }
-            .padding(.top, 6)
+            .padding(.top, 2)
             if isim {
                 iskeletCizgisi(genislik: 112, yukseklik: 11, satir: 18)
-                    .padding(.top, 6)
+                    .padding(.top, 4)
             }
         }
         .parilti()

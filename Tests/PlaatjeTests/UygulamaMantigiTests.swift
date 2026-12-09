@@ -86,6 +86,11 @@ import PlaatjeCore
         #expect(b("kart-uzun").ekran?.kartKelimesi == "ziekenhuis")
         #expect(b("kart-uzun").kartZorlamasi == nil)
         #expect(b("kart").ekran?.uzunPencere == false)
+        // Pencere boyutu: uzun 1280×900; "Daha fazla" kaydırmalı düzeni (üst solma) görünsün diye kısa.
+        #expect(b("kart-uzun").ekran?.pencereBoyutu == CGSize(width: 1280, height: 900))
+        #expect(b("kart-fazla").ekran?.pencereBoyutu == CGSize(width: 1280, height: 640))
+        #expect(b("kart").ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
+        #expect(b("oku").ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
         #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "kart-yarin"]).kartZorlamasi == nil)
     }
 }

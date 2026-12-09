@@ -9,8 +9,6 @@ import SwiftUI
 /// ile alınır; olmazsa görünümün kendi önbellek çizimine düşer.
 @MainActor
 enum EkranGoruntusu {
-    static let boyut = NSSize(width: 1280, height: 800)
-
     static func al(_ bolum: Baslatma.EkranBolumu, cikti: URL, durum: UygulamaDurumu,
                    ayarlariAc: () -> Void) async {
         NSApplication.shared.setActivationPolicy(.regular)
@@ -35,13 +33,18 @@ enum EkranGoruntusu {
         if let kelime = bolum.kartKelimesi { karti(kelime, durum: durum) }
         let ana = anaPencere()
         if let ana {
-            ana.setContentSize(boyut)
+            ana.setContentSize(bolum.pencereBoyutu)
             ana.center()
             ana.makeKeyAndOrderFront(nil)
         }
         if bolum == .ayarlar { ayarlariAc() }
-        let uzun = bolum.uzunPencere ? uzunPencere(durum: durum) : nil
-        uzun?.orderFrontRegardless()
+        let uzun = bolum.uzunPencere ? uzunPencere(durum: durum, boyut: bolum.pencereBoyutu) : nil
+        // Etkin pencere: düğmeler (ör. "Okumaya dön") etkin pencere renkleriyle çizilsin.
+        if let uzun {
+            uzun.makeKeyAndOrderFront(nil)
+            uzun.makeMain()
+            NSApplication.shared.activate()
+        }
         let ekran = NSScreen.main?.frame ?? .zero
         FileHandle.standardError.write(Data(("ekran: ekran \(Int(ekran.width))×\(Int(ekran.height)) pencere "
             + "\(Int((uzun ?? ana)?.frame.width ?? 0))×\(Int((uzun ?? ana)?.frame.height ?? 0))\n").utf8))
@@ -109,9 +112,8 @@ enum EkranGoruntusu {
 
     /// `kart-uzun`: CI ekranı 1280×800 pencereyi almıyor (677 pt). Okuyucu ve kart, ekranla
     /// sınırlanmayan çerçevesiz 1280×900 pencerede: tuvaldeki tam ölçüler (280 / 58 / 64) görünür.
-    private static func uzunPencere(durum: UygulamaDurumu) -> NSWindow? {
+    private static func uzunPencere(durum: UygulamaDurumu, boyut: NSSize) -> NSWindow? {
         guard case .oku(let id) = durum.bolum else { return nil }
-        let boyut = NSSize(width: 1280, height: 900)
         let p = CerceveSizPencere(contentRect: NSRect(origin: .zero, size: boyut), styleMask: [.borderless],
                                   backing: .buffered, defer: false)
         let kok = OkuGorunumu(metinID: id)

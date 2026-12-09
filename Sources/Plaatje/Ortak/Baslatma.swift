@@ -58,6 +58,16 @@ struct Baslatma: Equatable, Sendable {
         var kartFazlaAcik: Bool { self == .kartFazla }
 
         var uzunPencere: Bool { self == .kartUzun }
+
+        /// Ekran görüntüsünün pencere içeriği: varsayılan 1280×800; uzun kart 900; "Daha fazla"
+        /// kartı sıkışık ölçüyle de sığmasın (kaydırmalı düzen ve üst solma görünsün) diye 640.
+        var pencereBoyutu: CGSize {
+            switch self {
+            case .kartUzun: CGSize(width: 1280, height: 900)
+            case .kartFazla: CGSize(width: 1280, height: 640)
+            default: CGSize(width: 1280, height: 800)
+            }
+        }
     }
 
     /// Ekran görüntüsü için kartın durumunu sabitler (yalnız ekran modunda; bellekte, diske yazılmaz).
