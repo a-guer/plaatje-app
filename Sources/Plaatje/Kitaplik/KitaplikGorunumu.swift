@@ -270,19 +270,12 @@ private struct MetinKarti: View {
             // Tuvaldeki aralıklar: 14 iç boşluk, 12 dikey ara.
             VStack(alignment: .leading, spacing: 12) {
                 Kapak(metin: metin, renkSirasi: renkSirasi)
-                Text(metin.baslik)
-                    .font(Tema.Yazi.baslik(19, agirlik: 600))
-                    .foregroundStyle(Tema.Renk.murekkep)
-                    // İki satır her zaman ayrılır: bir satırdaki kartlar tuvaldeki ızgara gibi eşit boyda.
-                    .lineLimit(2, reservesSpace: true)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .environment(\.locale, Locale(identifier: "nl_NL"))
-                Text(altSatir)
-                    .font(.system(size: 13))
-                    .monospacedDigit()
-                    .foregroundStyle(Tema.Renk.soluk)
-                    .lineLimit(1)
+                // Kaynak satırı başlığın hemen altında (tuvaldeki gibi); iki satırlık başlık yeri
+                // bloğun altında ayrılır: bir satırdaki kartlar yine eşit boyda.
+                ZStack(alignment: .topLeading) {
+                    basliklar(baslik: "A\nA", altSatir: altSatir).hidden()
+                    basliklar(baslik: metin.baslik, altSatir: altSatir)
+                }
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,6 +289,23 @@ private struct MetinKarti: View {
         .accessibilityLabel("\(metin.baslik), \(altSatir)")
         .accessibilityHint("Okumak için aç")
         .accessibilityAction(named: "Sil", sil)
+    }
+
+    private func basliklar(baslik: String, altSatir: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(baslik)
+                .font(Tema.Yazi.baslik(19, agirlik: 600))
+                .foregroundStyle(Tema.Renk.murekkep)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.locale, Locale(identifier: "nl_NL"))
+            Text(altSatir)
+                .font(.system(size: 13))
+                .monospacedDigit()
+                .foregroundStyle(Tema.Renk.soluk)
+                .lineLimit(1)
+        }
     }
 }
 
@@ -323,10 +333,17 @@ private struct Kapak: View {
                 if !resimler.isEmpty {
                     UcResim(resimler: resimler)
                 } else if ilkSayfa != nil {
+                    // Resimsiz metin: resimli kapaklarla aynı kâğıt mat (64 pt + 3 pt halka), içinde
+                    // sakin bir kitap simgesi. Resimler geldikçe yerini onlar alır.
                     Image(systemName: "text.book.closed")
-                        .font(.system(size: 28, weight: .light))
+                        .font(.system(size: 24, weight: .regular))
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(Tema.Renk.soluk.opacity(0.7))
+                        .foregroundStyle(Tema.Renk.soluk)
+                        .frame(width: 64, height: 64)
+                        .background(Circle().fill(Tema.Renk.resimKagidi))
+                        .padding(3)
+                        .background(Circle().fill(Tema.Renk.halka)
+                            .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1))
                         .transition(.opacity)
                 }
             }

@@ -320,12 +320,17 @@ struct KelimeKarti: View {
                         .foregroundStyle(artikelRengi(a))
                         .transition(.opacity)
                 } else if h.yukleniyor && h.tur == .isim {
-                    // Artikel gelince yerine oturur: kelime kaymaz.
-                    Capsule()
-                        .fill(Tema.Renk.murekkep.opacity(0.08))
-                        .frame(width: 44, height: 20)
-                        .parilti()
-                        .alignmentGuide(.firstTextBaseline) { d in d[.bottom] }
+                    // Yer tutucu en sık artikel olan "de" ile aynı genişlikte ve taban çizgisinde:
+                    // artikel gelince kelime yatayda kaymaz ("het" gelirse yalnız bir harf kadar).
+                    Text(verbatim: "de")
+                        .font(Tema.Yazi.baslik(olcu.artikel, agirlik: 500, italik: true))
+                        .hidden()
+                        .overlay {
+                            Capsule()
+                                .fill(Tema.Renk.murekkep.opacity(0.08))
+                                .frame(height: 20)
+                                .parilti()
+                        }
                 }
                 Text(h.lemma)
                     .font(Tema.Yazi.baslik(olcu.baslik, agirlik: 650))
@@ -784,6 +789,8 @@ private struct KurulusPaneli: View {
                     }
                 }
                 .padding(.top, olcu.cipUstPay)
+                // Ayırıcı panelin iç genişliği boyunca uzanır (yalnız çip satırı kadar değil).
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .top) {
                     Rectangle().fill(Tema.Renk.ayirici).frame(height: 0.5)
                 }

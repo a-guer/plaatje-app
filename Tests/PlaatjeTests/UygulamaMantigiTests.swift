@@ -15,6 +15,27 @@ import PlaatjeCore
         #expect(b.ekranModu)
     }
 
+    /// `--ornek` kendi geçici klasörünü kullanır ve her açılışta onu yeniden kurar; `--veri` ile
+    /// verilen (belki gerçek) bir klasör asla silinmez ya da üstüne yazılmaz.
+    @Test func ornekKendiKlasorunuKullanir() {
+        let gecici = URL(fileURLWithPath: "/tmp/gecici", isDirectory: true)
+        let ornek = Baslatma(argumanlar: ["Plaatje", "--veri", "/tmp/veri", "--ornek"])
+        #expect(ornek.etkinVeriKoku(gecici: gecici).path == "/tmp/gecici/Plaatje-ornek")
+        let duz = Baslatma(argumanlar: ["Plaatje", "--veri", "/tmp/veri"])
+        #expect(duz.etkinVeriKoku(gecici: gecici).path == "/tmp/veri")
+        #expect(Baslatma(argumanlar: ["Plaatje"]).etkinVeriKoku(gecici: gecici) == Baslatma.varsayilanVeriKoku())
+    }
+
+    /// Örnek çizimler önce uygulama paketinde (`Contents/Resources/Ornek`), sonra kaynak ağacında aranır.
+    @Test func ornekCizimAdaylari() {
+        let a = OrnekKlasoru.svgAdaylari(
+            kaynaklar: URL(fileURLWithPath: "/A/Plaatje.app/Contents/Resources"),
+            kaynakDosyasi: "/depo/Sources/Plaatje/Ornek/OrnekKlasoru.swift")
+        #expect(a.map(\.path) == ["/A/Plaatje.app/Contents/Resources/Ornek", "/depo/docs/tasarim/ornek-svg"])
+        #expect(OrnekKlasoru.svgAdaylari(kaynaklar: nil, kaynakDosyasi: "/depo/Sources/Plaatje/Ornek/X.swift")
+            .map(\.path) == ["/depo/docs/tasarim/ornek-svg"])
+    }
+
     @Test func ayarIceAktarBayragi() {
         let b = Baslatma(argumanlar: ["Plaatje", "--ayar-ice-aktar", "/tmp/plaatje-ayarlar.json"])
         #expect(b.ayarDosyasi?.path == "/tmp/plaatje-ayarlar.json")

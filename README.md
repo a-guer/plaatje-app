@@ -7,9 +7,17 @@ uygulaması (SwiftUI, Liquid Glass). Resimleri Claude SVG olarak çizer; okurken
 ## Derleme
 
 - `PlaatjeCore` yalnız Foundation kullanır; Linux'ta da sınanır: `swift test`.
-- Uygulama macOS 26 ister. `scripts/paketle.sh <sürüm>` dmg üretir.
+- Uygulama macOS 26 ister. `scripts/paketle.sh` dmg üretir; sürüm `VERSION`
+  dosyasından gelir.
+- `scripts/ekran-goruntuleri.sh` bütün ekran görüntülerini üretir.
 - CI: `.github/workflows/linux.yml` ve `mac.yml` (macos-26). Mac işi ekran
   görüntüleri ve dmg'yi yapıt olarak bırakır.
+
+## Sunucusuz deneme
+
+`open -a Plaatje --args --ornek` uygulamayı ağsız bir örnek kitaplıkla açar
+("Een natte maandag" ve beş metin daha, resimler ve kelime kartlarıyla). Örnek
+geçici bir klasöre kurulur; gerçek kitaplığa dokunulmaz.
 
 ## Ayarlar
 

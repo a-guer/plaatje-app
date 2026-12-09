@@ -1,7 +1,8 @@
 #if os(macOS)
 import Foundation
 
-/// Komut satırı bayrakları: `--veri <klasör>`, `--ornek`, `--ekran <bolum> --cikti <png>`,
+/// Komut satırı bayrakları: `--veri <klasör>`, `--ornek` (ağsız örnek kitaplık, geçici klasörde),
+/// `--ekran <bolum> --cikti <png>`,
 /// `--koyu` (ekran görüntüsü modunda koyu görünüm), `--anahtar-reddi` (ekran görüntüsü modunda
 /// Anahtar Zinciri erişimi reddedilmiş gibi gösterir; Anahtar Zinciri'ne yine dokunulmaz),
 /// `--svg-olcum <klasör> --cikti <klasör>` (yerel SVG çözme ile WebKit'i karşılaştırır; CI),
@@ -171,6 +172,14 @@ struct Baslatma: Equatable, Sendable {
 
     private static func yol(_ metin: String, klasor: Bool) -> URL {
         URL(fileURLWithPath: (metin as NSString).expandingTildeInPath, isDirectory: klasor).standardizedFileURL
+    }
+
+    /// Açılışta kullanılacak veri klasörü. `--ornek` her zaman kendi geçici klasörünü alır
+    /// (`<gecici>/Plaatje-ornek`; açılışta silinip yeniden kurulur), `--veri` yok sayılır: kullanıcının
+    /// verdiği bir klasör asla silinmez. Yoksa `--veri`, o da yoksa varsayılan klasör.
+    func etkinVeriKoku(gecici: URL = FileManager.default.temporaryDirectory) -> URL {
+        if ornek { return gecici.appendingPathComponent("Plaatje-ornek", isDirectory: true) }
+        return veriKoku ?? Self.varsayilanVeriKoku()
     }
 
     /// `~/Library/Application Support/Plaatje/`

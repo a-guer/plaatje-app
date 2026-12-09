@@ -12,14 +12,18 @@ struct PlaatjeApp: App {
     init() {
         Tema.fontlariKaydet()
         let baslatma = Baslatma.simdiki
-        let kok = baslatma.veriKoku ?? Baslatma.varsayilanVeriKoku()
+        let kok = baslatma.etkinVeriKoku()
+        // Örnek kitaplık her açılışta kendi geçici klasöründe sıfırdan kurulur (`baslat()`).
+        if baslatma.ornek { try? FileManager.default.removeItem(at: kok) }
         veriKoku = kok
-        if let dosya = baslatma.ayarDosyasi, !baslatma.otomatik {
+        if let dosya = baslatma.ayarDosyasi, !baslatma.otomatik, !baslatma.ornek {
             if case .failure(let hata) = AyarIceAktar.iceAktar(dosya) {
                 FileHandle.standardError.write(Data("Plaatje: ayar içe aktarılamadı. \(hata.localizedDescription)\n".utf8))
             }
         }
-        _durum = State(initialValue: try? UygulamaDurumu(kok: kok, ekranModu: baslatma.otomatik))
+        _durum = State(initialValue: try? UygulamaDurumu(
+            kok: kok, ekranModu: baslatma.otomatik,
+            ornek: baslatma.ornek ? UygulamaDurumu.OrnekKurulumu.kur(svgKlasoru: OrnekKlasoru.svgKlasoru()) : nil))
     }
 
     var body: some Scene {

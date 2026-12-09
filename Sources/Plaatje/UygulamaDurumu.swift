@@ -69,8 +69,16 @@ final class UygulamaDurumu {
     @ObservationIgnored private var sayfaKaydi: Task<Void, Never>? = nil
     /// Ekran görüntüsü modunda Anahtar Zinciri'ne dokunulmaz.
     @ObservationIgnored let ekranModu: Bool
+    /// `--ornek`: açılışta örnek kitaplık kurulur; Anahtar Zinciri okunmaz, istemci kurulmaz
+    /// (ağa hiç çıkılmaz). Kenar çubuğu bağlantı notu yerine örnek notunu gösterir.
+    enum OrnekKurulumu: Equatable, Sendable {
+        /// Çizim klasörü bulunamadıysa nil: kitaplık boş açılır, hata günlüğe yazılır.
+        case kur(svgKlasoru: URL?)
+    }
+    @ObservationIgnored let ornek: OrnekKurulumu?
+    var ornekModu: Bool { ornek != nil }
 
-    init(kok: URL, ekranModu: Bool = false) throws {
+    init(kok: URL, ekranModu: Bool = false, ornek: OrnekKurulumu? = nil) throws {
         let kutu = GondericiKutusu()
         let ayar = Ayarlar.oku()
         let d = try Depo(kok: kok)
@@ -81,6 +89,7 @@ final class UygulamaDurumu {
         servis = KelimeServisi(depo: d, gonderici: { kutu.al() }, kuyruk: k)
         gondericiKutusu = kutu
         self.ekranModu = ekranModu
+        self.ornek = ornek
         SVGRasterlestirici.ortak.baglan(depo: d, veriKoku: kok)
         dinle()
         agIzleyici.pathUpdateHandler = Self.agIsleyicisi(k)
@@ -93,15 +102,30 @@ final class UygulamaDurumu {
     func baslat() async {
         guard !yuklendi else { return }
         await ayarlariUygula()
+        if case .kur(let svgKlasoru)? = ornek { await ornegiKur(svgKlasoru) }
         metinler = await depo.metinler()
         kelimeler = await depo.kelimeler()
         yuklendi = true
     }
 
+    /// Örnek kitaplığı (boş geçici) depoya yazar. Ağ kullanılmaz; hata yalnız günlüğe gider.
+    private func ornegiKur(_ svgKlasoru: URL?) async {
+        guard let svgKlasoru else {
+            FileHandle.standardError.write(Data("Plaatje: örnek çizimler bulunamadı; kitaplık boş açılıyor.\n".utf8))
+            return
+        }
+        do {
+            try await OrnekVeri.kur(depo: depo, svgKlasoru: svgKlasoru)
+        } catch {
+            FileHandle.standardError.write(Data("Plaatje: örnek kitaplık kurulamadı (\(error)).\n".utf8))
+        }
+    }
+
     /// Ayarları okur, istemciyi yeniden kurar, kuyruk sınırlarını günceller ve `baslat()` çağırır.
+    /// Ekran görüntüsü ve örnek modunda Anahtar Zinciri okunmaz: istemci kurulmaz, ağa çıkılmaz.
     func ayarlariUygula() async {
         let ayar = Ayarlar.oku()
-        let okunan: AnahtarZinciri.Durum = ekranModu ? .yok : AnahtarZinciri.oku()
+        let okunan: AnahtarZinciri.Durum = ekranModu || ornekModu ? .yok : AnahtarZinciri.oku()
         if case .erisimYok = okunan { anahtarErisimiYok = true } else { anahtarErisimiYok = false }
         if let url = Ayarlar.adresURL(ayar.adres), let anahtar = okunan.anahtar {
             gondericiKutusu.koy(CLIProxyIstemcisi(adres: url, anahtar: anahtar))

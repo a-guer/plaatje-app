@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Plaatje.app ve Plaatje-<sürüm>.dmg üretir (yalnız macOS 26; CI'da macos-26 makinesi).
-# Kullanım: scripts/paketle.sh <sürüm>      Çıktı: paket/Plaatje.app, paket/Plaatje-<sürüm>.dmg
+# Sürüm depo kökündeki VERSION dosyasından gelir (scripts/surum.sh); başka yerde yazılmaz.
+# Kullanım: scripts/paketle.sh      Çıktı: paket/Plaatje.app, paket/Plaatje-<sürüm>.dmg
 set -euo pipefail
 
-SURUM="${1:?kullanım: scripts/paketle.sh <sürüm>}"
 KOK="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$KOK"
+SURUM="$(scripts/surum.sh)"
+echo "Sürüm: $SURUM"
 
 CIKTI="$KOK/paket"
 APP="$CIKTI/Plaatje.app"
@@ -30,6 +32,11 @@ lipo -info "$APP/Contents/MacOS/Plaatje"
 FONTS="$(find "$BIN/Plaatje_Plaatje.bundle" -type d -name Fonts | head -n 1)"
 [ -n "$FONTS" ] || { echo "Fonts klasörü kaynak paketinde bulunamadı" >&2; exit 1; }
 cp -R "$FONTS" "$APP/Contents/Resources/Fonts"
+
+# 2b. Örnek kitaplığın çizimleri (--ornek; ağsız deneme): docs/tasarim/ornek-svg -> Resources/Ornek
+mkdir -p "$APP/Contents/Resources/Ornek"
+cp docs/tasarim/ornek-svg/*.svg "$APP/Contents/Resources/Ornek/"
+echo "Örnek çizimler: $(ls "$APP/Contents/Resources/Ornek" | wc -l | tr -d ' ')"
 
 # 3. Simge: SVG -> iconset -> icns
 ICONSET="$CIKTI/AppIcon.iconset"
@@ -132,6 +139,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 plutil -lint "$APP/Contents/Info.plist"
+PLIST_SURUM="$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Contents/Info.plist")"
+[ "$PLIST_SURUM" = "$SURUM" ] || { echo "CFBundleShortVersionString '$PLIST_SURUM' ≠ VERSION '$SURUM'" >&2; exit 1; }
+echo "CFBundleShortVersionString: $PLIST_SURUM"
 
 # 5. İmza (ad hoc) ve doğrulama
 codesign --force --deep -s - "$APP"

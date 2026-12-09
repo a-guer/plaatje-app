@@ -39,7 +39,10 @@ struct KenarCubugu: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
 
-            if durum.yuklendi && !durum.ayarlarTamam {
+            if durum.yuklendi && durum.ornekModu {
+                OrnekNotu()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            } else if durum.yuklendi && !durum.ayarlarTamam {
                 BaglantiNotu(erisimYok: durum.anahtarErisimiYok)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
@@ -102,6 +105,7 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
     let secili: Bool
     let ad: Namespace.ID
     @State private var uzerinde = false
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     private let sekil = RoundedRectangle(cornerRadius: Tema.Kose.satir, style: .continuous)
 
     var body: some View {
@@ -121,7 +125,8 @@ private struct KenarSatiriGovdesi<Etiket: View>: View {
                 }
             }
             .contentShape(sekil)
-            .scaleEffect(basili ? 0.985 : 1)
+            // "Hareketi azalt": basılınca küçülmez; yalnız ton değişir.
+            .scaleEffect(basili && !hareketiAzalt ? 0.985 : 1)
             .onHover { uzerinde = $0 }
             .animation(Tema.Hareket.dokunus, value: uzerinde)
             .animation(Tema.Hareket.dokunus, value: basili)
@@ -186,6 +191,34 @@ private struct OturumKutusu: View {
                     in: RoundedRectangle(cornerRadius: Tema.Kose.satir, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Bu oturumda \(anahtarlar.count) yeni ev: \(anahtarlar.map(\.lemma).joined(separator: ", "))"))
+    }
+}
+
+/// `--ornek`: bağlantı notunun yerinde duran, aynı biçimde ama düğmesiz kısa not. Uygulamanın ağsız
+/// bir deneme kitaplığıyla açıldığını söyler.
+private struct OrnekNotu: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Image(systemName: "sparkles")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Tema.Renk.de)
+                Text("Örnek kitaplık")
+                    .foregroundStyle(Tema.Renk.murekkep)
+                    .lineLimit(1)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            Text("Ağsız bir deneme: kelimelere\ntıkla, kartları gez.")
+                .font(.system(size: 12))
+                .foregroundStyle(Tema.Renk.ikincil)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tema.Renk.murekkep.opacity(0.045),
+                    in: RoundedRectangle(cornerRadius: Tema.Kose.satir, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

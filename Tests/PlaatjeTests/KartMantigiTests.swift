@@ -130,6 +130,20 @@ import PlaatjeCore
         #expect(KartMantigi.aileSimgesi("ziekte", parcalar: kart.parcalar) == "parcalar/ziek.svg")
     }
 
+    /// Kısa parça (ör. ayrılabilen fiil öneki "op") yalnız kelimenin başında ya da kelimenin
+    /// kendisi olarak eşleşir: opstaan simgesiz kalmaz, "kop" ya da "werken" rastgele eşleşmez.
+    @Test func aileSimgesiKisaParcaYalnizBasta() {
+        let p = [Parca(anahtar: "op", metin: "op", anlam: "yukarı"),
+                 Parca(anahtar: "bellen", metin: "bellen", anlam: "zil çalmak")]
+        #expect(KartMantigi.aileSimgesi("opstaan", parcalar: p) == "parcalar/op.svg")
+        #expect(KartMantigi.aileSimgesi("Op", parcalar: p) == "parcalar/op.svg")
+        #expect(KartMantigi.aileSimgesi("aanbellen", parcalar: p) == "parcalar/bellen.svg")
+        #expect(KartMantigi.aileSimgesi("kop", parcalar: p) == nil)
+        #expect(KartMantigi.aileSimgesi("stoppen", parcalar: p) == nil)
+        // Uzun parça kısa önekten önce gelir.
+        #expect(KartMantigi.aileSimgesi("opbellen", parcalar: p) == "parcalar/bellen.svg")
+    }
+
     // MARK: Daha fazla
 
     @Test func dahaFazlaBasligiVarOlanlardan() {

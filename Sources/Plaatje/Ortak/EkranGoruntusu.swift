@@ -14,6 +14,11 @@ enum EkranGoruntusu {
         NSApplication.shared.setActivationPolicy(.regular)
         if Baslatma.simdiki.koyu { NSApplication.shared.appearance = NSAppearance(named: .darkAqua) }
         NSApplication.shared.activate()
+        // Gerçek imleç pencerenin üstünde kalmasın: cam düğmeler fareye doğru esner (üstüne gelme
+        // durumu) ve görüntüye karışır. İmleç ana ekranın sağ kenarının ortasına alınır.
+        if let ekran = NSScreen.main?.frame {
+            CGWarpMouseCursorPosition(CGPoint(x: ekran.maxX - 2, y: ekran.height / 2))
+        }
         durum.bolum = .kitaplik
         if bolum.okuMu, let ilk = durum.metinler.first {
             // Örnek verinin en yeni metni (sayfa çözümü ve resimlerle). Kenar çubuğundaki oturum

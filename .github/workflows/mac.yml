@@ -47,8 +47,14 @@ jobs:
       - name: Sına
         run: swift test
 
+      - name: Sürüm
+        # Tek kaynak: depo kökündeki VERSION (scripts/surum.sh). paketle.sh da aynı dosyayı okur.
+        run: echo "SURUM=$(scripts/surum.sh)" >> "$GITHUB_ENV"
+
       - name: Paketle
-        run: scripts/paketle.sh 0.0.1
+        run: |
+          scripts/paketle.sh
+          test -f "paket/Plaatje-$SURUM.dmg"
 
       - name: SVG ölçümü (yerel ↔ WebKit)
         continue-on-error: true
@@ -62,74 +68,20 @@ jobs:
 
       - name: Ekran görüntüleri
         continue-on-error: true
+        # Dolu ekranlar uygulamanın --ornek kitaplığıyla (ağsız); liste betikte. Sonda tam ekran:
+        # uygulama --ornek ile açık, Finder'da gösterilmiş (Dock ve Finder simgesi, gerçek cam).
         run: |
-          mkdir -p ekran "$RUNNER_TEMP/veri"
-          # Dolu Kitaplık için örnek veri (beş metin, docs/tasarim/ornek-svg çizimleri).
-          scripts/ekran-verisi.sh "$RUNNER_TEMP/veri-dolu"
-          # ad bölüm veri [ek bayraklar]
-          cek() {
-            local ad=$1 b=$2 veri=$3; shift 3
-            # İkili doğrudan çalışır (screencapture izni kabuk sürecinden gelir); ardından
-            # LaunchServices'e "open" ile çalışan uygulamayı öne getirtilir: pencere etkin görünür.
-            perl -e 'alarm 90; exec @ARGV' paket/Plaatje.app/Contents/MacOS/Plaatje -ApplePersistenceIgnoreState YES \
-              --veri "$veri" --ekran "$b" --cikti "$PWD/ekran/$ad.png" "$@" &
-            local pid=$!
-            sleep 1
-            open paket/Plaatje.app || true
-            wait "$pid" || echo "::warning::$ad çıkış kodu $?"
-            [ -s "ekran/$ad.png" ] || echo "::warning::$ad ekran görüntüsü alınamadı"
-          }
-          cek kitaplik kitaplik "$RUNNER_TEMP/veri"
-          cek kitaplik-koyu kitaplik "$RUNNER_TEMP/veri" --koyu
-          cek kitaplik-dolu kitaplik "$RUNNER_TEMP/veri-dolu"
-          cek kitaplik-dolu-koyu kitaplik "$RUNNER_TEMP/veri-dolu" --koyu
-          cek ayarlar ayarlar "$RUNNER_TEMP/veri"
-          cek ayarlar-koyu ayarlar "$RUNNER_TEMP/veri" --koyu
-          cek kitaplik-anahtar-reddi kitaplik "$RUNNER_TEMP/veri" --anahtar-reddi
-          cek ayarlar-anahtar-reddi ayarlar "$RUNNER_TEMP/veri" --anahtar-reddi --koyu
-          # Oku: en yeni örnek metin (sayfa çözümü, resimler, ayrılabilen fiiller).
-          cek oku oku "$RUNNER_TEMP/veri-dolu"
-          cek oku-koyu oku "$RUNNER_TEMP/veri-dolu" --koyu
-          cek oku-baloncuk oku-baloncuk "$RUNNER_TEMP/veri-dolu"
-          cek oku-baloncuk-koyu oku-baloncuk "$RUNNER_TEMP/veri-dolu" --koyu
-          cek oku-cozumsuz oku-cozumsuz "$RUNNER_TEMP/veri-dolu"
-          cek oku-hata oku-hata "$RUNNER_TEMP/veri-dolu"
-          cek oku-ayarsiz oku-ayarsiz "$RUNNER_TEMP/veri-dolu" --koyu
-          cek oku-19 oku "$RUNNER_TEMP/veri-dolu" --yazi 19
-          cek oku-26 oku "$RUNNER_TEMP/veri-dolu" --yazi 26
-          cek oku-sayfa2 oku "$RUNNER_TEMP/veri-dolu" --sayfa 2
-          cek oku-sayfa2-koyu oku "$RUNNER_TEMP/veri-dolu" --sayfa 2 --koyu
-          # Kelime kartı (okuyucunun üstünde): ziekenhuis = ziek + huis, fiets parçasız.
-          cek kart kart "$RUNNER_TEMP/veri-dolu"
-          cek kart-koyu kart "$RUNNER_TEMP/veri-dolu" --koyu
-          cek kart-iskelet kart-iskelet "$RUNNER_TEMP/veri-dolu"
-          cek kart-ciziliyor kart-ciziliyor "$RUNNER_TEMP/veri-dolu"
-          cek kart-cizilemedi kart-cizilemedi "$RUNNER_TEMP/veri-dolu"
-          cek kart-yarin-koyu kart-yarin "$RUNNER_TEMP/veri-dolu" --koyu
-          cek kart-parcasiz kart-parcasiz "$RUNNER_TEMP/veri-dolu"
-          cek kart-fazla kart-fazla "$RUNNER_TEMP/veri-dolu"
-          cek kart-hata kart-hata "$RUNNER_TEMP/veri-dolu"
-          cek kart-uzun kart-uzun "$RUNNER_TEMP/veri-dolu"
-          cek kart-iskelet-yalin kart-iskelet-yalin "$RUNNER_TEMP/veri-dolu"
-          cek kart-yalin kart-yalin "$RUNNER_TEMP/veri-dolu"
-          cek kart-iskelet-fiil kart-iskelet-fiil "$RUNNER_TEMP/veri-dolu"
-          cek kart-fiil kart-fiil "$RUNNER_TEMP/veri-dolu"
+          EKRAN_FINDER=1 scripts/ekran-goruntuleri.sh paket/Plaatje.app ekran
           ls -la ekran
-          # SVG önbelleği üretildi mi (WebKit rasterleştirici çalıştı mı)?
-          find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -20 || true
-
-      - name: Dock ve Finder'da simge
-        continue-on-error: true
-        run: |
-          open paket/Plaatje.app --args -ApplePersistenceIgnoreState YES --veri "$RUNNER_TEMP/veri2"
-          sleep 5
-          open -R paket/Plaatje.app
-          sleep 3
-          screencapture -x ekran/masaustu.png || echo "::warning::masaüstü görüntüsü alınamadı"
-          pkill -x Plaatje || true
+          # SVG önbelleği üretildi mi?
+          find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -5 || true
 
       - name: Simge önizlemesi
-        run: rsvg-convert -w 1024 Sources/Plaatje/Resources/AppIcon.svg -o ekran/simge-1024.png
+        continue-on-error: true
+        run: |
+          rsvg-convert -w 1024 Sources/Plaatje/Resources/AppIcon.svg -o ekran/simge-1024.png
+          # Sistemin gördüğü simge (Assets.car): Dock (128) ve Finder liste (32) boyutunda.
+          swift scripts/simge-onizle.swift paket/Plaatje.app ekran
 
       - name: .build önbelleği (kaydet)
         if: always()
