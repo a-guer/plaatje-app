@@ -1,0 +1,139 @@
+name: mac
+
+# Açık depoda (a-guer/plaatje-app) ücretsiz: main'e her itişte, tas-* etiketinde
+# ve elle çalışır. Gizli depoda yalnız etiketle çalışır (kota).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['tas-*']
+
+jobs:
+  mac:
+    # Gizli depoda main itişi Mac kotasını yemesin.
+    if: github.repository == 'a-guer/plaatje-app' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Araç sürümleri
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: .build önbelleği (geri yükle)
+        uses: actions/cache/restore@v4
+        with:
+          path: .build
+          key: mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-
+
+      - name: librsvg
+        run: brew install librsvg
+
+      - name: Sına
+        run: swift test
+
+      - name: Paketle
+        run: scripts/paketle.sh 0.0.1
+
+      - name: SVG ölçümü (yerel ↔ WebKit)
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/olcum-svg" ekran/olcum
+          cp docs/tasarim/ornek-svg/*.svg docs/tasarim/olcum/*.svg "$RUNNER_TEMP/olcum-svg/"
+          perl -e 'alarm 180; exec @ARGV' paket/Plaatje.app/Contents/MacOS/Plaatje -ApplePersistenceIgnoreState YES \
+            --veri "$RUNNER_TEMP/veri-olcum" --svg-olcum "$RUNNER_TEMP/olcum-svg" --cikti "$PWD/ekran/olcum" \
+            || echo "::warning::ölçüm çıkış kodu $?"
+          cat ekran/olcum/olcum.txt || echo "::warning::olcum.txt yok"
+
+      - name: Ekran görüntüleri
+        continue-on-error: true
+        run: |
+          mkdir -p ekran "$RUNNER_TEMP/veri"
+          # Dolu Kitaplık için örnek veri (beş metin, docs/tasarim/ornek-svg çizimleri).
+          scripts/ekran-verisi.sh "$RUNNER_TEMP/veri-dolu"
+          # ad bölüm veri [ek bayraklar]
+          cek() {
+            local ad=$1 b=$2 veri=$3; shift 3
+            # İkili doğrudan çalışır (screencapture izni kabuk sürecinden gelir); ardından
+            # LaunchServices'e "open" ile çalışan uygulamayı öne getirtilir: pencere etkin görünür.
+            perl -e 'alarm 90; exec @ARGV' paket/Plaatje.app/Contents/MacOS/Plaatje -ApplePersistenceIgnoreState YES \
+              --veri "$veri" --ekran "$b" --cikti "$PWD/ekran/$ad.png" "$@" &
+            local pid=$!
+            sleep 1
+            open paket/Plaatje.app || true
+            wait "$pid" || echo "::warning::$ad çıkış kodu $?"
+            [ -s "ekran/$ad.png" ] || echo "::warning::$ad ekran görüntüsü alınamadı"
+          }
+          cek kitaplik kitaplik "$RUNNER_TEMP/veri"
+          cek kitaplik-koyu kitaplik "$RUNNER_TEMP/veri" --koyu
+          cek kitaplik-dolu kitaplik "$RUNNER_TEMP/veri-dolu"
+          cek kitaplik-dolu-koyu kitaplik "$RUNNER_TEMP/veri-dolu" --koyu
+          cek ayarlar ayarlar "$RUNNER_TEMP/veri"
+          cek ayarlar-koyu ayarlar "$RUNNER_TEMP/veri" --koyu
+          cek kitaplik-anahtar-reddi kitaplik "$RUNNER_TEMP/veri" --anahtar-reddi
+          cek ayarlar-anahtar-reddi ayarlar "$RUNNER_TEMP/veri" --anahtar-reddi --koyu
+          # Oku: en yeni örnek metin (sayfa çözümü, resimler, ayrılabilen fiiller).
+          cek oku oku "$RUNNER_TEMP/veri-dolu"
+          cek oku-koyu oku "$RUNNER_TEMP/veri-dolu" --koyu
+          cek oku-baloncuk oku-baloncuk "$RUNNER_TEMP/veri-dolu"
+          cek oku-baloncuk-koyu oku-baloncuk "$RUNNER_TEMP/veri-dolu" --koyu
+          cek oku-cozumsuz oku-cozumsuz "$RUNNER_TEMP/veri-dolu"
+          cek oku-hata oku-hata "$RUNNER_TEMP/veri-dolu"
+          cek oku-ayarsiz oku-ayarsiz "$RUNNER_TEMP/veri-dolu" --koyu
+          cek oku-19 oku "$RUNNER_TEMP/veri-dolu" --yazi 19
+          cek oku-26 oku "$RUNNER_TEMP/veri-dolu" --yazi 26
+          cek oku-sayfa2 oku "$RUNNER_TEMP/veri-dolu" --sayfa 2
+          cek oku-sayfa2-koyu oku "$RUNNER_TEMP/veri-dolu" --sayfa 2 --koyu
+          # Kelime kartı (okuyucunun üstünde): ziekenhuis = ziek + huis, fiets parçasız.
+          cek kart kart "$RUNNER_TEMP/veri-dolu"
+          cek kart-koyu kart "$RUNNER_TEMP/veri-dolu" --koyu
+          cek kart-iskelet kart-iskelet "$RUNNER_TEMP/veri-dolu"
+          cek kart-ciziliyor kart-ciziliyor "$RUNNER_TEMP/veri-dolu"
+          cek kart-cizilemedi kart-cizilemedi "$RUNNER_TEMP/veri-dolu"
+          cek kart-yarin-koyu kart-yarin "$RUNNER_TEMP/veri-dolu" --koyu
+          cek kart-parcasiz kart-parcasiz "$RUNNER_TEMP/veri-dolu"
+          cek kart-fazla kart-fazla "$RUNNER_TEMP/veri-dolu"
+          cek kart-hata kart-hata "$RUNNER_TEMP/veri-dolu"
+          cek kart-uzun kart-uzun "$RUNNER_TEMP/veri-dolu"
+          ls -la ekran
+          # SVG önbelleği üretildi mi (WebKit rasterleştirici çalıştı mı)?
+          find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -20 || true
+
+      - name: Dock ve Finder'da simge
+        continue-on-error: true
+        run: |
+          open paket/Plaatje.app --args -ApplePersistenceIgnoreState YES --veri "$RUNNER_TEMP/veri2"
+          sleep 5
+          open -R paket/Plaatje.app
+          sleep 3
+          screencapture -x ekran/masaustu.png || echo "::warning::masaüstü görüntüsü alınamadı"
+          pkill -x Plaatje || true
+
+      - name: Simge önizlemesi
+        run: rsvg-convert -w 1024 Sources/Plaatje/Resources/AppIcon.svg -o ekran/simge-1024.png
+
+      - name: .build önbelleği (kaydet)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .build
+          key: mac-build-${{ hashFiles('Package.swift', 'Package.resolved') }}-${{ github.sha }}
+
+      - name: Yapıtlar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plaatje-mac
+          path: |
+            paket/Plaatje-*.dmg
+            ekran/*.png
+            ekran/olcum/*
+          if-no-files-found: warn

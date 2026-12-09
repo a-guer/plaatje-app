@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="0" y="0" width="512" height="512" fill="#F4EFE6"/>
+  <defs>
+    <clipPath id="kirp"><circle cx="256" cy="256" r="200"/></clipPath>
+    <path id="yildiz" d="M0,-40 L12,-12 L40,-12 L18,6 L26,36 L0,18 L-26,36 L-18,6 L-40,-12 L-12,-12 Z"/>
+  </defs>
+  <g clip-path="url(#kirp)">
+    <rect x="0" y="0" width="512" height="256" fill="#5DA9E9"/>
+    <rect x="0" y="256" width="512" height="256" fill="#4F9D69"/>
+    <circle cx="380" cy="120" r="90" fill="#FFD166" opacity="0.6"/>
+  </g>
+  <use href="#yildiz" x="140" y="140" fill="#B5541F"/>
+  <use href="#yildiz" transform="translate(256 200) rotate(30) scale(1.5)" fill="#2F6FC6" fill-opacity="0.7"/>
+  <path d="M 120 380 H 392 V 440 H 120 Z M 160 395 H 352 V 425 H 160 Z" fill="#23302A" fill-rule="evenodd"/>
+  <polyline points="100,330 180,290 260,330 340,290 420,330" fill="none" stroke="#23302A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30 18"/>
+  <line x1="100" y1="470" x2="412" y2="470" stroke="#B5541F" stroke-width="16" stroke-linecap="square" stroke-opacity="0.5"/>
+  <ellipse cx="256" cy="256" rx="60" ry="30" fill="none" stroke="#FFFFFF" stroke-width="8" transform="rotate(-20 256 256)"/>
+</svg>

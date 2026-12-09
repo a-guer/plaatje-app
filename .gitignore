@@ -1,0 +1,8 @@
+.yerel/
+.build/
+*.xcuserstate
+DerivedData/
+.swift-version
+.build-6.2/
+paket/
+ekran/

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Plaatje · Köy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFD37A}a:hover{color:#FFE7AE}
+.nav a{text-decoration:none}
+.trap{clip-path:polygon(0 100%,0 30%,12% 30%,12% 20%,26% 20%,26% 10%,40% 10%,40% 0,60% 0,60% 10%,74% 10%,74% 20%,88% 20%,88% 30%,100% 30%,100% 100%)}
+.hals{clip-path:polygon(0 100%,0 34%,18% 34%,26% 24%,30% 8%,40% 3%,50% 0,60% 3%,70% 8%,74% 24%,82% 34%,100% 34%,100% 100%)}
+.tuit{clip-path:polygon(0 100%,0 26%,50% 0,100% 26%,100% 100%)}
+.lijst{clip-path:polygon(0 100%,0 7%,4% 7%,4% 0,96% 0,96% 7%,100% 7%,100% 100%)}
+.ramen{-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 36%,transparent 36% 52%);mask-image:repeating-linear-gradient(180deg,#000 0 36%,transparent 36% 52%)}
+</style>
+</helmet>
+<div style="height: 900px; position: relative; overflow: hidden; font-family: Inter, -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #F3EEE4; background: #141D36">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(180deg, #121A31 0%, #24335C 30%, #5B5A7A 44%, #C28870 50%, #E6AE80 52%, #4A3E36 52.2%, #3A322C 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; top: 74px; right: 150px; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 38% 38%, #FFFBEA, #F6E7B8); box-shadow: 0 0 70px 24px rgba(255,236,190,0.28)"></div>
+  <div aria-hidden="true" style="position: absolute; top: 46px; left: 380px; width: 2px; height: 2px; border-radius: 50%; background: #FFF4D6; box-shadow: 140px 52px 0 #FFF4D6, 300px 14px 0 #FFF4D6, 420px 96px 0 #FFF4D6, 560px 30px 0 #FFF4D6, 690px 120px 0 #FFF4D6, 760px 8px 0 #FFF4D6, 900px 70px 0 #FFF4D6, 60px 150px 0 #FFF4D6, 230px 190px 0 #FFF4D6, 980px 160px 0 #FFF4D6"></div>
+  <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; top: 352px; width: 100%; height: 120px">
+    <path d="M0 120 V92 H60 V78 L80 66 L100 78 V96 H150 V70 H170 V58 H190 V70 H210 V100 H280 V84 L300 72 L320 84 V104 H420 V88 H440 V76 L452 64 L464 76 V92 H520 V96 H600 V60 H612 V30 L620 4 L628 30 V60 H640 V96 H700 V80 L720 66 L740 80 V98 H820 V86 H840 V74 H860 V86 H880 V102 H980 V82 L1000 70 L1020 82 V100 H1100 V74 H1116 V62 H1132 V74 H1148 V98 H1240 V86 L1260 72 L1280 86 V104 H1360 V90 H1440 V120 Z" fill="#232C4A"/>
+    <path d="M86 86h5v5h-5zM183 76h4v5h-4zM305 90h4v4h-4zM616 70h6v8h-6zM725 86h4v5h-4zM852 82h4v5h-4zM1006 88h4v5h-4zM1125 80h4v5h-4zM1266 92h4v4h-4z" fill="#FFD37A" opacity="0.8"/>
+  </svg>
+
+  <div style="position: absolute; top: 0; bottom: 0; left: 250px; right: 0">
+    <svg aria-hidden="true" viewBox="0 0 1000 900" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+      <defs>
+        <linearGradient id="su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A5A86"/><stop offset="0.5" stop-color="#28466F"/><stop offset="1" stop-color="#172C4A"/></linearGradient>
+        <linearGradient id="kade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E423A"/><stop offset="1" stop-color="#3A302A"/></linearGradient>
+      </defs>
+      <path d="M0 470 H470 L250 900 H0 Z" fill="url(#kade)"/>
+      <path d="M530 470 H1000 V900 H750 Z" fill="url(#kade)"/>
+      <path d="M470 470 H530 L750 900 H250 Z" fill="url(#su)"/>
+      <path d="M470 470 L250 900" stroke="#8A6E58" stroke-width="7"/>
+      <path d="M530 470 L750 900" stroke="#8A6E58" stroke-width="7"/>
+      <path d="{{ yansima }}" stroke="#FFD37A" stroke-width="3" stroke-linecap="round" opacity="0.55" fill="none"/>
+      <path d="M612 500 h10 M606 540 h20 M600 590 h30 M596 650 h38 M590 720 h48 M584 800 h60 M578 870 h70" stroke="#FFF4D6" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+      <path d="M392 536 H608 V584 H590 Q500 536 410 584 H392 Z" fill="#6E4A3A"/>
+      <path d="M392 536 H608" stroke="#A47A5E" stroke-width="4"/>
+      <path d="M392 524 H608 M410 524 V536 M446 524 V536 M482 524 V536 M518 524 V536 M554 524 V536 M590 524 V536" stroke="#2A2320" stroke-width="2.5"/>
+      <path d="M410 584 Q500 536 590 584" stroke="#FFD37A" stroke-width="2" opacity="0.35" fill="none"/>
+    </svg>
+    <span aria-hidden="true" style="position: absolute; left: 40.4%; top: 512px; width: 10px; height: 10px; border-radius: 50%; background: #FFE7AE; box-shadow: 0 0 18px 8px rgba(255,211,122,0.55)"></span>
+    <span aria-hidden="true" style="position: absolute; left: 58.8%; top: 512px; width: 10px; height: 10px; border-radius: 50%; background: #FFE7AE; box-shadow: 0 0 18px 8px rgba(255,211,122,0.55)"></span>
+
+    <sc-for list="{{ lantaarns }}" as="l" hint-placeholder-count="6">
+      <span aria-hidden="true" style="position: absolute; left: {{ l.x }}; bottom: {{ l.b }}; width: 3px; height: {{ l.h }}; z-index: 35; background: #1E1A18; display: flex; justify-content: center">
+        <span style="position: absolute; top: -8px; width: {{ l.k }}; height: {{ l.k }}; border-radius: 50%; background: #FFE7AE; box-shadow: 0 0 22px 10px rgba(255,211,122,0.5)"></span>
+      </span>
+    </sc-for>
+
+    <sc-for list="{{ deHuizen }}" as="h" hint-placeholder-count="7">
+      <div style="position: absolute; left: {{ h.x }}; bottom: {{ h.b }}; width: {{ h.w }}; height: {{ h.h }}; z-index: {{ h.z }}; filter: {{ h.filt }}">
+        <div class="{{ h.gevel }}" style="position: absolute; inset: 0; background: {{ h.kleur }}; box-shadow: inset -6px 0 0 rgba(0,0,0,0.18)"></div>
+        <div class="ramen" style="position: absolute; left: 16%; right: 16%; top: 56%; bottom: 17%; background: linear-gradient(90deg, {{ h.raam }} 0 36%, transparent 36% 64%, {{ h.raam }} 64% 100%)"></div>
+        <span style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 18%; height: 14%; border-radius: 40px 40px 0 0; background: #221C1A"></span>
+        <img src="{{ h.img }}" alt="{{ h.woord }}" style="position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: {{ h.d }}; height: {{ h.d }}; border-radius: 50%; background: #F4EFE6; box-shadow: {{ h.gloed }}; filter: {{ h.ifilt }}">
+        <span lang="nl" style="position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; display: {{ h.lbl }}; font-size: {{ h.fs }}; font-weight: 600; padding: 2px 9px; border-radius: 9px; background: {{ h.tbg }}; color: {{ h.tcol }}">{{ h.woord }}</span>
+      </div>
+    </sc-for>
+
+    <sc-for list="{{ hetHuizen }}" as="h" hint-placeholder-count="7">
+      <div style="position: absolute; right: {{ h.x }}; bottom: {{ h.b }}; width: {{ h.w }}; height: {{ h.h }}; z-index: {{ h.z }}; filter: {{ h.filt }}">
+        <div class="{{ h.gevel }}" style="position: absolute; inset: 0; background: {{ h.kleur }}; box-shadow: inset 6px 0 0 rgba(0,0,0,0.18)"></div>
+        <div class="ramen" style="position: absolute; left: 16%; right: 16%; top: 56%; bottom: 17%; background: linear-gradient(90deg, {{ h.raam }} 0 36%, transparent 36% 64%, {{ h.raam }} 64% 100%)"></div>
+        <span style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 18%; height: 14%; border-radius: 40px 40px 0 0; background: #221C1A"></span>
+        <img src="{{ h.img }}" alt="{{ h.woord }}" style="position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: {{ h.d }}; height: {{ h.d }}; border-radius: 50%; background: #F4EFE6; box-shadow: {{ h.gloed }}; filter: {{ h.ifilt }}">
+        <span lang="nl" style="position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; display: {{ h.lbl }}; font-size: {{ h.fs }}; font-weight: 600; padding: 2px 9px; border-radius: 9px; background: {{ h.tbg }}; color: {{ h.tcol }}">{{ h.woord }}</span>
+      </div>
+    </sc-for>
+
+    <sc-for list="{{ boten }}" as="b" hint-placeholder-count="4">
+      <div style="position: absolute; left: {{ b.x }}; bottom: {{ b.b }}; z-index: 45; display: flex; flex-direction: column; align-items: center">
+        <img src="{{ b.img }}" alt="{{ b.woord }}" style="width: {{ b.d }}; height: {{ b.d }}; border-radius: 50%; background: #F4EFE6; box-shadow: 0 0 0 3px #E9DCC4, 0 0 22px rgba(255,211,122,0.45)">
+        <span style="width: {{ b.rw }}; height: {{ b.rh }}; margin-top: -4px; clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); background: #D9C7A6; box-shadow: inset 0 -6px 0 #9C8466"></span>
+        <span style="width: {{ b.rw }}; height: 3px; margin-top: 4px; border-radius: 2px; background: rgba(255,244,214,0.25)"></span>
+      </div>
+    </sc-for>
+
+    <div style="position: absolute; top: 22px; left: 22px; right: 22px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; z-index: 60">
+      <span style="height: 40px; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; background: rgba(18,24,42,0.45); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.18); font-weight: 600; font-size: 14px"><i style="font-family: Fraunces, Georgia, serif; font-size: 20px; color: #8FB8EC">de</i> yakası · 96 ev</span>
+      <span style="height: 40px; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; background: rgba(18,24,42,0.45); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.18); font-weight: 600; font-size: 14px">kanalda 37 tekne · fiiller</span>
+      <span style="height: 40px; padding: 0 16px; border-radius: 20px; display: flex; align-items: center; gap: 8px; background: rgba(18,24,42,0.45); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.18); font-weight: 600; font-size: 14px"><i style="font-family: Fraunces, Georgia, serif; font-size: 20px; color: #F0A877">het</i> yakası · 81 ev</span>
+    </div>
+
+    <div style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; width: min(560px, calc(100% - 48px)); padding: 14px 14px 14px 22px; box-sizing: border-box; border-radius: 28px; background: rgba(255,255,255,0.64); backdrop-filter: blur(32px) saturate(190%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 20px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,1); display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: #23302A">
+      <div style="flex: 1 1 220px; min-width: 0">
+        <div style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px">Bu akşam 6 evin ışığı söndü.</div>
+        <div style="font-size: 13px; color: #3E4A44; margin-top: 2px">Kısa bir yürüyüşle yakarsın. Yaklaşık 2 dakika.</div>
+      </div>
+      <a href="Tekrar.dc.html" style="height: 48px; padding: 0 22px; border-radius: 24px; background: #23302A; color: #FFF4D6; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 10px; text-decoration: none">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFD37A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg>Akşam yürüyüşü</a>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="Bölümler" style="position: absolute; z-index: 80; top: 12px; left: 12px; bottom: 12px; width: 226px; padding: 14px 12px; border-radius: 26px; background: rgba(18,24,42,0.42); backdrop-filter: blur(30px) saturate(170%); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 10px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25); display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+    <div aria-hidden="true" style="display: flex; gap: 8px; padding: 4px 6px 14px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #F26157"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #F5BF4F"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #5BC35C"></span></div>
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 650; font-size: 28px; padding: 0 10px 14px; color: #FFF4D6">Plaatje</div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #E8E2D6; font-size: 15px">Oku</a>
+    <a href="Koy.dc.html" aria-current="page" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; background: rgba(255,255,255,0.16); color: #FFFFFF; font-weight: 600; font-size: 15px">Köy<span style="margin-left: auto; font-size: 12px; font-weight: 600; background: #F5BF4F; color: #23302A; border-radius: 10px; padding: 1px 8px">6</span></a>
+    <a href="Hikaye.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #E8E2D6; font-size: 15px">Hikâye</a>
+    <a href="Kitaplik.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #E8E2D6; font-size: 15px">Kitaplık</a>
+    <div style="margin-top: auto; padding: 14px 12px; border-radius: 18px; background: rgba(255,255,255,0.1); font-size: 13px; line-height: 1.5; color: #E8E2D6">
+      <div style="font-family: Fraunces, Georgia, serif; font-size: 34px; font-weight: 650; line-height: 1; color: #FFF4D6">214</div>
+      kelime köyünde yaşıyor
+    </div>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = id => '/_blob/' + id;
+    const gevels = ['trap', 'hals', 'tuit', 'lijst'];
+    const kleuren = ['#9C4A33', '#E4D5BA', '#3E5A55', '#5B3A33', '#B8743E', '#2F3E57', '#7A2F2A', '#C9A27A', '#8C5A3C'];
+    const huis = (woord, id, lit, i, side) => {
+      const k = Math.pow(0.72, i);
+      const h = Math.round(280 * k), w = Math.round(h * 0.58);
+      const X = 14 + 581 * (1 - k), Y = 470 + 380 * k;
+      return {
+        woord, img: B(id), gevel: gevels[(i + side) % 4], kleur: kleuren[(i * 2 + side) % kleuren.length],
+        x: X.toFixed(0) + 'px', b: (900 - Y).toFixed(0) + 'px', w: w + 'px', h: h + 'px', z: 30 - i,
+        d: Math.round(w * 0.5) + 'px', fs: Math.max(11, Math.round(15 * k + 1)) + 'px', lbl: k >= 0.3 ? 'block' : 'none',
+        filt: lit ? 'none' : 'brightness(0.55) saturate(0.55)',
+        raam: lit ? '#FFD37A' : '#24222A',
+        gloed: lit ? '0 0 0 ' + Math.max(2, Math.round(4 * k)) + 'px #FFD37A, 0 0 ' + Math.round(30 * k + 8) + 'px ' + Math.round(8 * k) + 'px rgba(255,211,122,0.7)' : '0 0 0 3px #2E2A2A',
+        ifilt: lit ? 'none' : 'grayscale(1) brightness(0.6)',
+        tbg: lit ? 'rgba(255,248,232,0.9)' : 'rgba(14,18,30,0.7)', tcol: lit ? '#23302A' : '#CFC8BA'
+      };
+    };
+    const de = [['vergelijking','c03598436b5d6b3be103b46898f5558a',1],['tafel','099117a311fa22b5242791e06bfbc1a9',0],['regenjas','d11d0d9012a9deece4577bedb381495c',1],['kat','948b9f07572e7955be2c2e8415fa32b2',0],['fiets','a9a52e4a0f560d8db87088dd12406b5e',1],['leraar','88b57e6107fb23de677a5cd7b96bc329',1],['brug','2e9ec70e3abe8fce93865e333105064e',1]];
+    const het = [['ziekenhuis','01f1400cec1f3d85a1109b48d8aaecc3',1],['bord','3aefff1279eea99cacc345326c55ca57',0],['raam','cb75ebb5fc7475f083aa3b1facc8ebc4',0],['brood','0855a171cb518ae99efd58ed2329b441',0],['ontbijt','22066d84cc51d570428c6da3412c7e0a',1],['potlood','014f8cf11e2c70aea1dfb01c7e28722b',0],['boek','f96a0d502c5dace786911798206e9233',1]];
+    let refl = '';
+    for (let k = 0; k < 9; k++) {
+      const y = 500 + k * 44, e = 250 + (900 - y) / 430 * 220, len = 10 + k * 4;
+      refl += 'M' + (1000 - e - len - 6).toFixed(0) + ' ' + y + ' h' + len + ' ';
+      if (k % 2 === 0) refl += 'M' + (e + 8).toFixed(0) + ' ' + (y + 18) + ' h' + len + ' ';
+    }
+    const lamp = (xp, yb, s) => ({ x: xp, b: (900 - yb) + 'px', h: Math.round(130 * s) + 'px', k: Math.round(12 * s + 4) + 'px' });
+    return {
+      deHuizen: de.map((x, i) => huis(x[0], x[1], x[2], i, 0)),
+      hetHuizen: het.map((x, i) => huis(x[0], x[1], x[2], i, 1)),
+      yansima: refl,
+      lantaarns: [lamp('25.2%', 860, 0.95), lamp('31.9%', 730, 0.63), lamp('39.5%', 590, 0.32), lamp('74.6%', 860, 0.95), lamp('67.9%', 730, 0.63), lamp('60.3%', 590, 0.32)],
+      boten: [
+        { woord: 'opbellen', img: B('d088f449842efd8f3c9a0b9685464aea'), x: '36%', b: '120px', d: '84px', rw: '126px', rh: '26px' },
+        { woord: 'oplossen', img: B('3452185f1438111d117d5464a883e978'), x: '54.5%', b: '150px', d: '76px', rw: '114px', rh: '24px' },
+        { woord: 'durven', img: B('61b51db90d19c6a9e7f6b84432ed16be'), x: '42%', b: '230px', d: '56px', rw: '84px', rh: '18px' },
+        { woord: 'ontdekken', img: B('ee31bca6d85f0facdcd99f5700ec904b'), x: '52%', b: '300px', d: '40px', rw: '60px', rh: '13px' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

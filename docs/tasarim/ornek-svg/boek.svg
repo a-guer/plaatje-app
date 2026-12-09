@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="0" y="0" width="512" height="512" fill="#F4EFE6"/>
+  <circle cx="256" cy="270" r="196" fill="#C7B8EA"/>
+  <g stroke="#23302A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="146" y="394" width="220" height="34" rx="8" fill="#FFD166"/>
+    <line x1="170" y1="411" x2="342" y2="411" stroke-width="6"/>
+    <rect x="126" y="360" width="260" height="36" rx="8" fill="#5DA9E9"/>
+    <line x1="150" y1="378" x2="362" y2="378" stroke-width="6"/>
+    <path d="M256 215 Q180 185 98 205 L98 347 Q180 327 256 357 Q332 327 414 347 L414 205 Q332 185 256 215 Z" fill="#EF8354"/>
+    <path d="M266 320 L266 400 L278 387 L290 400 L290 320 Z" fill="#4F9D69"/>
+    <path d="M256 200 Q186 170 116 190 L116 330 Q186 310 256 340 Z" fill="#FFFFFF"/>
+    <path d="M256 200 Q326 170 396 190 L396 330 Q326 310 256 340 Z" fill="#FFFFFF"/>
+    <line x1="256" y1="200" x2="256" y2="340"/>
+  </g>
+  <g fill="none" stroke="#C7B8EA" stroke-width="7" stroke-linecap="round">
+    <path d="M138 214 Q188 198 236 220"/>
+    <path d="M138 242 Q188 226 236 248"/>
+    <path d="M138 270 Q188 254 236 276"/>
+    <path d="M138 298 Q170 288 200 294"/>
+    <path d="M276 220 Q324 198 374 214"/>
+    <path d="M276 248 Q324 226 374 242"/>
+    <path d="M276 276 Q324 254 374 270"/>
+    <path d="M276 304 Q306 290 336 292"/>
+  </g>
+</svg>

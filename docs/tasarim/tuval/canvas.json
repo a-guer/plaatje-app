@@ -1,0 +1,16 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-09T01:30:00Z"},"title":"Plaatje · Ekran taslakları","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1440,"h":900,"title":"1 · Oku: resimli metin","expand":"fill"},
+"Kart.dc.html":{"x":1520,"y":0,"w":1440,"h":900,"title":"2 · Kelime kartı: Lego parçaları","expand":"fill"},
+"Koy.dc.html":{"x":3040,"y":0,"w":1440,"h":900,"title":"3 · Köy: de ve het yakaları","expand":"fill"},
+"Tekrar.dc.html":{"x":0,"y":1020,"w":1440,"h":900,"title":"4 · Akşam yürüyüşü: lamba yakmak","expand":"fill","is_interactive":true},
+"Hikaye.dc.html":{"x":1520,"y":1020,"w":1440,"h":900,"title":"5 · Günün çizgi hikâyesi","expand":"fill"},
+"Kitaplik.dc.html":{"x":3040,"y":1020,"w":1440,"h":900,"title":"6 · Kitaplık ve Kolaylaştır","expand":"fill"},
+"Ilk.dc.html":{"x":0,"y":2040,"w":1440,"h":900,"title":"7 · İlk açılış: aslında ne kadar biliyorsun","expand":"fill"}
+},
+"order":["Main.dc.html","Kart.dc.html","Koy.dc.html","Tekrar.dc.html","Hikaye.dc.html","Kitaplik.dc.html","Ilk.dc.html"],
+"notes":{
+"baslik":{"x":0,"y":-320,"text":"Plaatje · Hollandacayı resimlerle okuyarak öğren","kind":"title1","maxW":4480},
+"yontem":{"x":1520,"y":2040,"w":520,"text":"Yöntem özeti\n\n• Okurken: anlamına bakılan kelimenin resmi kelimenin üstünde durur; Türkçe çeviri görünmez. Öğrendikçe resim küçülür, solar, kaybolur.\n• Kart: resim önde; \"Nasıl kurulmuş?\" kelimeyi resimli parçalara ayırır (hep aynı parça simgeleri).\n• Köy: de kelimeleri sol yakada, het kelimeleri sağ yakada, fiiller kanalda tekne. Tekrar = sönen lambaları yakmak.\n• Suçluluk yok: seri yok, birikme yok, tekrar en fazla 3 dakika.\n\nResimlerin hepsi gerçek: CLIProxy üzerinden Claude Opus çizdi.","fill":"orange","size":"m"}
+},
+"designSystems":[]}

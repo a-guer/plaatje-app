@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="0" y="0" width="512" height="512" fill="#F4EFE6"/>
+  <circle cx="256" cy="256" r="210" fill="#5DA9E9"/>
+  <path d="M 73.6 360 A 210 210 0 0 0 438.4 360 Z" fill="#4F9D69"/>
+  <circle cx="372" cy="142" r="28" fill="#FFD166" stroke="#23302A" stroke-width="7"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="176" cy="330" r="56" fill="#FFFFFF" stroke="#23302A" stroke-width="10"/>
+    <circle cx="336" cy="330" r="56" fill="#FFFFFF" stroke="#23302A" stroke-width="10"/>
+    <line x1="176" y1="282" x2="176" y2="378" stroke="#C7B8EA" stroke-width="6"/>
+    <line x1="128" y1="330" x2="224" y2="330" stroke="#C7B8EA" stroke-width="6"/>
+    <line x1="336" y1="282" x2="336" y2="378" stroke="#C7B8EA" stroke-width="6"/>
+    <line x1="288" y1="330" x2="384" y2="330" stroke="#C7B8EA" stroke-width="6"/>
+    <path d="M176 330 L250 330 L226 242 Z M226 242 L312 248 L250 330 M312 248 L336 330 M176 330 L228 250" fill="none" stroke="#23302A" stroke-width="18"/>
+    <path d="M176 330 L250 330 L226 242 Z M226 242 L312 248 L250 330 M312 248 L336 330 M176 330 L228 250" fill="none" stroke="#EF8354" stroke-width="9"/>
+    <line x1="312" y1="248" x2="304" y2="212" stroke="#23302A" stroke-width="9"/>
+    <path d="M290 214 Q306 206 330 208" fill="none" stroke="#23302A" stroke-width="9"/>
+    <line x1="226" y1="242" x2="222" y2="230" stroke="#23302A" stroke-width="8"/>
+    <ellipse cx="220" cy="228" rx="24" ry="9" fill="#23302A"/>
+    <path d="M346 232 L346 198" fill="none" stroke="#4F9D69" stroke-width="7"/>
+    <path d="M346 214 Q358 204 362 192" fill="none" stroke="#4F9D69" stroke-width="7"/>
+    <path d="M332 186 L332 170 L339 178 L346 166 L353 178 L360 170 L360 186 Q346 200 332 186 Z" fill="#EF8354" stroke="#23302A" stroke-width="6"/>
+    <path d="M322 228 L370 228 L364 264 L328 264 Z" fill="#FFD166" stroke="#23302A" stroke-width="7"/>
+    <line x1="326" y1="244" x2="367" y2="244" stroke="#23302A" stroke-width="6"/>
+    <circle cx="250" cy="330" r="13" fill="#FFD166" stroke="#23302A" stroke-width="6"/>
+    <line x1="250" y1="330" x2="264" y2="356" stroke="#23302A" stroke-width="8"/>
+    <line x1="254" y1="358" x2="276" y2="358" stroke="#23302A" stroke-width="9"/>
+    <circle cx="176" cy="330" r="8" fill="#23302A"/>
+    <circle cx="336" cy="330" r="8" fill="#23302A"/>
+  </g>
+</svg>

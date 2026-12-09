@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Plaatje · Kitaplık</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F6FC6}a:hover{color:#1F4F96}
+.nav a{text-decoration:none}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #EDE6D8; font-family: Inter, -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #23302A; position: relative; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(55% 50% at 20% 10%, #CFE0F0 0%, transparent 70%), radial-gradient(45% 45% at 90% 85%, #F7D9B8 0%, transparent 70%)"></div>
+  <nav class="nav" aria-label="Bölümler" style="position: relative; flex: 0 0 236px; margin: 12px; padding: 14px 12px; border-radius: 26px; background: rgba(255,255,255,0.5); backdrop-filter: blur(28px) saturate(180%); border: 1px solid rgba(255,255,255,0.75); box-shadow: 0 10px 40px rgba(35,48,42,0.10), inset 0 1px 0 rgba(255,255,255,0.95); display: flex; flex-direction: column; gap: 6px; box-sizing: border-box">
+    <div aria-hidden="true" style="display: flex; gap: 8px; padding: 4px 6px 14px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #F26157"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #F5BF4F"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #5BC35C"></span></div>
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 650; font-size: 28px; padding: 0 10px 14px">Plaatje</div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #3E4A44; font-size: 15px">Oku</a>
+    <a href="Koy.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #3E4A44; font-size: 15px">Köy</a>
+    <a href="Hikaye.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; color: #3E4A44; font-size: 15px">Hikâye</a>
+    <a href="Kitaplik.dc.html" aria-current="page" style="display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 14px; background: rgba(255,255,255,0.85); color: #23302A; font-weight: 600; font-size: 15px">Kitaplık</a>
+  </nav>
+
+  <main style="position: relative; flex: 999 1 640px; min-width: 0; padding: 26px 28px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 650; font-size: 40px; line-height: 1.05">Kitaplık</h1>
+
+    <div style="padding: 18px 18px 18px 24px; border-radius: 28px; background: rgba(255,255,255,0.55); backdrop-filter: blur(28px) saturate(180%); border: 1.5px dashed rgba(35,48,42,0.25); display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+      <div style="flex: 1 1 300px; min-width: 0">
+        <div style="font-weight: 600; font-size: 17px">Okumak istediğin bir şey getir</div>
+        <div style="font-size: 14px; color: #3E4A44; margin-top: 2px">Metni yapıştır, dosyayı buraya bırak ya da bir web bağlantısı ver. Okul mektubu, haber, ders kitabı sayfası, ne olursa.</div>
+      </div>
+      <label for="baglanti" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Web bağlantısı</label>
+      <input id="baglanti" placeholder="https://…" style="height: 44px; width: 220px; border-radius: 22px; border: 1px solid rgba(35,48,42,0.18); background: rgba(255,255,255,0.9); padding: 0 16px; font: 16px Inter, system-ui, sans-serif; box-sizing: border-box">
+      <button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #23302A; color: #FFFDF8; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer">Yapıştır ⌘V</button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 18px">
+      <sc-for list="{{ metinler }}" as="m" hint-placeholder-count="6">
+        <a href="Main.dc.html" style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 26px; background: rgba(255,255,255,0.72); box-shadow: 0 8px 26px rgba(35,48,42,0.08); text-decoration: none; color: #23302A">
+          <div style="display: flex; height: 92px; border-radius: 18px; background: {{ m.zemin }}; align-items: center; justify-content: center; gap: 0">
+            <img src="{{ m.a }}" alt="" style="width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; margin-right: -10px">
+            <img src="{{ m.b }}" alt="" style="width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; position: relative">
+            <img src="{{ m.c }}" alt="" style="width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; margin-left: -10px">
+          </div>
+          <div lang="nl" style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 19px; line-height: 1.2">{{ m.t }}</div>
+          <div style="font-size: 13px; color: #4A5650">{{ m.kaynak }}</div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="flex: 1; height: 8px; border-radius: 4px; background: rgba(35,48,42,0.08); overflow: hidden"><div style="height: 100%; width: {{ m.yuzde }}; background: #4F9D69; border-radius: 4px"></div></div>
+            <span style="font-size: 13px; font-weight: 600">{{ m.anlama }}</span>
+          </div>
+          <sc-if value="{{ m.kolay }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(35,48,42,0.06); font-size: 13px">
+              <span style="flex: 1; text-align: center; padding: 6px 0; border-radius: 12px">Asıl · %71</span>
+              <span style="flex: 1; text-align: center; padding: 6px 0; border-radius: 12px; background: #FFFFFF; font-weight: 600; box-shadow: 0 1px 3px rgba(35,48,42,0.12)">Kolay · %88</span>
+            </div>
+          </sc-if>
+        </a>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = id => '/_blob/' + id;
+    const L = [
+      ['Een natte maandag', 'Günün hikâyesinden · 3 sayfa', 93, 'a9a52e4a0f560d8db87088dd12406b5e', 'c03598436b5d6b3be103b46898f5558a', 'd11d0d9012a9deece4577bedb381495c', '#DCE8F4', false],
+      ['Hoofdstuk 3 · Lineaire formules', 'Ders kitabı sayfası · 6 sayfa', 88, '3aefff1279eea99cacc345326c55ca57', 'c03598436b5d6b3be103b46898f5558a', '014f8cf11e2c70aea1dfb01c7e28722b', '#E4DDF2', true],
+      ['Brief van school: ouderavond', 'Yapıştırılan metin · 1 sayfa', 84, '88b57e6107fb23de677a5cd7b96bc329', 'f96a0d502c5dace786911798206e9233', 'cb75ebb5fc7475f083aa3b1facc8ebc4', '#F6E3CF', false],
+      ['Meer kinderen fietsen naar school', 'Web bağlantısı · 2 sayfa', 90, '2e9ec70e3abe8fce93865e333105064e', 'a9a52e4a0f560d8db87088dd12406b5e', 'dfe460b9749e9bada0b172c972c7c9d0', '#DDEBDD', false],
+      ['Gesprek bij de huisarts', 'Dosya · 2 sayfa', 79, 'd9ada0122ccd9a6fc037845711e6bd23', '01f1400cec1f3d85a1109b48d8aaecc3', '099117a311fa22b5242791e06bfbc1a9', '#F3DCD6', false],
+      ['Recept: Hollandse pannenkoeken', 'Web bağlantısı · 1 sayfa', 91, '0855a171cb518ae99efd58ed2329b441', '22066d84cc51d570428c6da3412c7e0a', '099117a311fa22b5242791e06bfbc1a9', '#F7EBC9', false]
+    ];
+    return { metinler: L.map(x => ({ t: x[0], kaynak: x[1], yuzde: x[2] + '%', anlama: '%' + x[2] + ' anlıyorsun', a: B(x[3]), b: B(x[4]), c: B(x[5]), zemin: x[6], kolay: x[7] })) };
+  }
+}
+</script>
+</body>
+</html>

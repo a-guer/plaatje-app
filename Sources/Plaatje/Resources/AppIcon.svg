@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plaatje uygulama simgesi. 1024×1024 macOS kare-daire; elle çizildi, yazı tipi kullanmaz. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="govde" d="M664.0,100.0L706.1,100.0L723.5,100.2L736.8,100.4L748.1,100.7L757.9,101.1L766.8,101.6L775.0,102.2L782.6,102.9L789.6,103.6L796.3,104.5L802.6,105.4L808.5,106.4L814.2,107.6L819.6,108.8L824.8,110.1L829.8,111.5L834.6,113.0L839.2,114.6L843.6,116.3L847.8,118.0L851.9,119.9L855.9,121.9L859.7,124.0L863.3,126.1L866.9,128.4L870.3,130.8L873.5,133.3L876.7,135.9L879.7,138.6L882.6,141.4L885.4,144.3L888.1,147.3L890.7,150.5L893.2,153.7L895.6,157.1L897.9,160.7L900.0,164.3L902.1,168.1L904.1,172.1L906.0,176.2L907.7,180.4L909.4,184.8L911.0,189.4L912.5,194.2L913.9,199.2L915.2,204.4L916.4,209.8L917.6,215.5L918.6,221.4L919.5,227.7L920.4,234.4L921.1,241.4L921.8,249.0L922.4,257.2L922.9,266.1L923.3,275.9L923.6,287.2L923.8,300.5L924.0,317.9L924.0,360.0L924.0,664.0L924.0,706.1L923.8,723.5L923.6,736.8L923.3,748.1L922.9,757.9L922.4,766.8L921.8,775.0L921.1,782.6L920.4,789.6L919.5,796.3L918.6,802.6L917.6,808.5L916.4,814.2L915.2,819.6L913.9,824.8L912.5,829.8L911.0,834.6L909.4,839.2L907.7,843.6L906.0,847.8L904.1,851.9L902.1,855.9L900.0,859.7L897.9,863.3L895.6,866.9L893.2,870.3L890.7,873.5L888.1,876.7L885.4,879.7L882.6,882.6L879.7,885.4L876.7,888.1L873.5,890.7L870.3,893.2L866.9,895.6L863.3,897.9L859.7,900.0L855.9,902.1L851.9,904.1L847.8,906.0L843.6,907.7L839.2,909.4L834.6,911.0L829.8,912.5L824.8,913.9L819.6,915.2L814.2,916.4L808.5,917.6L802.6,918.6L796.3,919.5L789.6,920.4L782.6,921.1L775.0,921.8L766.8,922.4L757.9,922.9L748.1,923.3L736.8,923.6L723.5,923.8L706.1,924.0L664.0,924.0L360.0,924.0L317.9,924.0L300.5,923.8L287.2,923.6L275.9,923.3L266.1,922.9L257.2,922.4L249.0,921.8L241.4,921.1L234.4,920.4L227.7,919.5L221.4,918.6L215.5,917.6L209.8,916.4L204.4,915.2L199.2,913.9L194.2,912.5L189.4,911.0L184.8,909.4L180.4,907.7L176.2,906.0L172.1,904.1L168.1,902.1L164.3,900.0L160.7,897.9L157.1,895.6L153.7,893.2L150.5,890.7L147.3,888.1L144.3,885.4L141.4,882.6L138.6,879.7L135.9,876.7L133.3,873.5L130.8,870.3L128.4,866.9L126.1,863.3L124.0,859.7L121.9,855.9L119.9,851.9L118.0,847.8L116.3,843.6L114.6,839.2L113.0,834.6L111.5,829.8L110.1,824.8L108.8,819.6L107.6,814.2L106.4,808.5L105.4,802.6L104.5,796.3L103.6,789.6L102.9,782.6L102.2,775.0L101.6,766.8L101.1,757.9L100.7,748.1L100.4,736.8L100.2,723.5L100.0,706.1L100.0,664.0L100.0,360.0L100.0,317.9L100.2,300.5L100.4,287.2L100.7,275.9L101.1,266.1L101.6,257.2L102.2,249.0L102.9,241.4L103.6,234.4L104.5,227.7L105.4,221.4L106.4,215.5L107.6,209.8L108.8,204.4L110.1,199.2L111.5,194.2L113.0,189.4L114.6,184.8L116.3,180.4L118.0,176.2L119.9,172.1L121.9,168.1L124.0,164.3L126.1,160.7L128.4,157.1L130.8,153.7L133.3,150.5L135.9,147.3L138.6,144.3L141.4,141.4L144.3,138.6L147.3,135.9L150.5,133.3L153.7,130.8L157.1,128.4L160.7,126.1L164.3,124.0L168.1,121.9L172.1,119.9L176.2,118.0L180.4,116.3L184.8,114.6L189.4,113.0L194.2,111.5L199.2,110.1L204.4,108.8L209.8,107.6L215.5,106.4L221.4,105.4L227.7,104.5L234.4,103.6L241.4,102.9L249.0,102.2L257.2,101.6L266.1,101.1L275.9,100.7L287.2,100.4L300.5,100.2L317.9,100.0L360.0,100.0Z"/>
+    <clipPath id="kirp"><use href="#govde"/></clipPath>
+    <linearGradient id="kagit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FCF9F3"/>
+      <stop offset="1" stop-color="#EEE5D4"/>
+    </linearGradient>
+    <radialGradient id="sicak" cx="0.86" cy="0.92" r="0.62">
+      <stop offset="0" stop-color="#F7D9B8" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#F7D9B8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lila" cx="0.1" cy="0.08" r="0.6">
+      <stop offset="0" stop-color="#D6CDEB" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#D6CDEB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="murekkep" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#31443B"/>
+      <stop offset="1" stop-color="#1B2520"/>
+    </linearGradient>
+    <linearGradient id="gok" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8DB8E8"/>
+      <stop offset="1" stop-color="#DCEAF7"/>
+    </linearGradient>
+    <linearGradient id="tepe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7DB884"/>
+      <stop offset="1" stop-color="#4E8F5C"/>
+    </linearGradient>
+    <linearGradient id="kenar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="parilti" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.18" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="disGolge" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dy="12"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.30"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="harfGolge" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dy="10"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.22"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="resimGolge" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9"/>
+      <feOffset dy="8"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.20"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="daire"><circle cx="512" cy="314" r="114"/></clipPath>
+  </defs>
+
+  <!-- Gövde: krem kâğıt, uygulamanın arka plan parıltıları -->
+  <g filter="url(#disGolge)">
+    <use href="#govde" fill="url(#kagit)"/>
+  </g>
+  <g clip-path="url(#kirp)">
+    <rect width="1024" height="1024" fill="url(#lila)"/>
+    <rect width="1024" height="1024" fill="url(#sicak)"/>
+    <!-- üstte yumuşak cam parıltısı -->
+    <rect x="0" y="0" width="1024" height="520" fill="url(#parilti)"/>
+  </g>
+
+  <!-- Resim: kâğıt halkalı yuvarlak küçük çizim -->
+  <g filter="url(#resimGolge)">
+    <circle cx="512" cy="314" r="128" fill="#FFFDF8"/>
+    <circle cx="512" cy="314" r="128" fill="none" stroke="#23302A" stroke-opacity="0.08" stroke-width="2"/>
+  </g>
+  <g clip-path="url(#daire)">
+    <g transform="translate(512 314) scale(1.1) translate(-512 -300)">
+    <rect x="390" y="180" width="244" height="244" fill="url(#gok)"/>
+    <circle cx="568" cy="250" r="24" fill="#F4B740"/>
+    <path d="M380,352 C450,318 500,318 548,336 C580,348 604,340 640,322 L640,430 L380,430 Z" fill="url(#tepe)"/>
+    <g transform="translate(8 0)">
+    <path d="M436,362 L436,289.3 C436,281.3 443.36,279.3 451.18,275.02000000000004 L451.18,262 Q451.18,258 455.18,258 L462.82,258 Q466.82,258 466.82,262 L466.82,275.02000000000004 C474.64,279.3 482,281.3 482,289.3 L482,362 Z" fill="#3A78C8"/>
+    <rect x="454.4" y="264" width="9.2" height="11.0" rx="4.6" fill="#FFF6E3"/>
+    <rect x="444.3" y="293.3" width="9.2" height="11.5" rx="2" fill="#FFF6E3"/>
+    <rect x="464.5" y="293.3" width="9.2" height="11.5" rx="2" fill="#FFF6E3"/>
+    <rect x="444.3" y="317.3" width="9.2" height="11.5" rx="2" fill="#FFF6E3"/>
+    <rect x="464.5" y="317.3" width="9.2" height="11.5" rx="2" fill="#FFF6E3"/>
+    <path d="M482,362 L482,306.2 C482,298.2 489.04,296.2 496.52,292.28 L496.52,280 Q496.52,276 500.52,276 L507.48,276 Q511.48,276 511.48,280 L511.48,292.28 C518.96,296.2 526,298.2 526,306.2 L526,362 Z" fill="#C2653C"/>
+    <rect x="499.6" y="282" width="8.8" height="10.6" rx="4.4" fill="#FFF6E3"/>
+    <rect x="489.9" y="310.2" width="8.8" height="11.0" rx="2" fill="#FFF6E3"/>
+    <rect x="509.3" y="310.2" width="8.8" height="11.0" rx="2" fill="#FFF6E3"/>
+    <rect x="489.9" y="334.2" width="8.8" height="11.0" rx="2" fill="#FFF6E3"/>
+    <rect x="509.3" y="334.2" width="8.8" height="11.0" rx="2" fill="#FFF6E3"/>
+    </g>
+    </g>
+  </g>
+
+  <!-- Serif "P" (yollarla çizildi) -->
+  <g filter="url(#harfGolge)">
+    <path transform="translate(366 470) scale(0.72)" fill="url(#murekkep)" stroke="url(#murekkep)" stroke-width="7" stroke-linejoin="round" fill-rule="evenodd"
+      d="M10,0 L230,0 C340,0 400,60 400,145 C400,235 335,292 225,292 L150,292 L150,455
+         C150,478 165,486 200,488 L225,490 L225,500 L5,500 L5,490 L30,488
+         C52,486 62,478 62,455 L62,45 C62,22 52,14 30,12 L10,10 Z
+         M150,26 L215,26 C280,26 308,75 308,145 C308,215 278,266 215,266 L150,266 Z"/>
+  </g>
+
+  <!-- Cam kenar -->
+  <g clip-path="url(#kirp)">
+    <use href="#govde" fill="none" stroke="url(#kenar)" stroke-width="10"/>
+  </g>
+  <use href="#govde" fill="none" stroke="#23302A" stroke-opacity="0.10" stroke-width="2"/>
+</svg>

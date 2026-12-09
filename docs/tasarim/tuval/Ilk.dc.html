@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Plaatje · İlk açılış</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F6FC6}a:hover{color:#1F4F96}
+</style>
+</helmet>
+<div style="min-height: 900px; position: relative; overflow: hidden; background: #EDE6D8; font-family: Inter, -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #23302A; display: flex; align-items: center; justify-content: center; padding: 48px 32px; box-sizing: border-box">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(50% 55% at 78% 40%, #F7D9B8 0%, transparent 70%), radial-gradient(45% 50% at 15% 80%, #CFE0F0 0%, transparent 70%)"></div>
+  <div style="position: relative; width: 100%; max-width: 1180px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
+
+    <section aria-label="Kelime taraması" style="flex: 1 1 440px; min-width: 0; padding: 26px; border-radius: 32px; background: rgba(255,255,255,0.55); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(255,255,255,0.85); box-shadow: 0 16px 50px rgba(35,48,42,0.12), inset 0 1px 0 rgba(255,255,255,1); display: flex; flex-direction: column; gap: 16px">
+      <div style="font-size: 13px; font-weight: 600; color: #4A5650">Kısa tarama · 40 kelimeden 40'ı tamam</div>
+      <div style="font-family: Fraunces, Georgia, serif; font-size: 24px; font-weight: 600; line-height: 1.2">Anlamını bildiğin kelimelere dokundun.</div>
+      <div lang="nl" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{ kelimeler }}" as="k" hint-placeholder-count="16">
+          <span style="height: 40px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; background: {{ k.bg }}; color: {{ k.renk }}; box-shadow: {{ k.golge }}">{{ k.isaret }}{{ k.w }}</span>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #4A5650">Kelimeler sık kullanılandan seyreğe doğru sıralı; bildiklerin ve bilmediklerin birlikte tahmini veriyor. Bunlar için resim çizilmedi, token harcanmadı.</div>
+    </section>
+
+    <section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+      <div style="font-size: 15px; font-weight: 600; color: #3E4A44">Altı yıl boşa gitmemiş.</div>
+      <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 650; font-size: 52px; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance">Aslında yaklaşık <span style="color: #2F6FC6">3.200</span> kelime biliyorsun.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #3E4A44; max-width: 46ch">Gündelik bir Hollandaca metnin büyük kısmını zaten tanıyorsun. Plaatje yalnızca eksik kalanlara resim çizecek, gerisini rahat bırakacak.</p>
+      <div style="display: flex; align-items: center; gap: 0; margin: 4px 0">
+        <img src="/_blob/a9a52e4a0f560d8db87088dd12406b5e" alt="" style="width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8">
+        <img src="/_blob/dfe460b9749e9bada0b172c972c7c9d0" alt="" style="width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; margin-left: -12px">
+        <img src="/_blob/f96a0d502c5dace786911798206e9233" alt="" style="width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; margin-left: -12px">
+        <img src="/_blob/2e9ec70e3abe8fce93865e333105064e" alt="" style="width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px #FFFDF8; margin-left: -12px">
+        <span style="margin-left: 14px; font-size: 14px; color: #3E4A44">Bildiğin kelimeler köyüne ışıkları yanık evler olarak yerleşir.</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px">
+        <a href="Koy.dc.html" style="height: 52px; padding: 0 26px; border-radius: 26px; background: #23302A; color: #FFFDF8; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Köyümü kur</a>
+        <a href="Kitaplik.dc.html" style="height: 52px; padding: 0 20px; border-radius: 26px; background: rgba(255,255,255,0.8); color: #23302A; font-weight: 500; font-size: 16px; display: flex; align-items: center; text-decoration: none">Önce bir metin getireyim</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const W = [['huis',1],['fiets',1],['werk',1],['brood',1],['school',1],['raam',1],['vergadering',0],['boek',1],['gezellig',1],['ziekenhuis',1],['verbouwing',0],['afspraak',1],['tafel',1],['inmiddels',0],['brug',1],['nauwelijks',0]];
+    return { kelimeler: W.map(([w, ok]) => ({ w, isaret: ok ? '✓ ' : '', bg: ok ? '#FFFFFF' : 'rgba(255,255,255,0.35)', renk: ok ? '#23302A' : '#5E6A63', golge: ok ? '0 0 0 2px #4F9D69' : 'none' })) };
+  }
+}
+</script>
+</body>
+</html>
