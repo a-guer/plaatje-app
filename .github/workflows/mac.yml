@@ -10,8 +10,9 @@ on:
 
 jobs:
   mac:
-    # Gizli depoda main itişi Mac kotasını yemesin.
-    if: github.repository == 'a-guer/plaatje-app' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    # Açık depoda her main itişinde bir kez (etiket itişi çift çalıştırmasın);
+    # gizli depoda yalnız etiketle ya da elle (Mac kotası).
+    if: (github.repository == 'a-guer/plaatje-app' && !startsWith(github.ref, 'refs/tags/')) || (github.repository != 'a-guer/plaatje-app' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'))
     runs-on: macos-26
     timeout-minutes: 45
     env:
