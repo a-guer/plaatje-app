@@ -78,10 +78,11 @@ jobs:
 
       - name: Simge önizlemesi
         continue-on-error: true
+        timeout-minutes: 3
         run: |
           rsvg-convert -w 1024 Sources/Plaatje/Resources/AppIcon.svg -o ekran/simge-1024.png
-          # Sistemin gördüğü simge (Assets.car): Dock (128) ve Finder liste (32) boyutunda.
-          swift scripts/simge-onizle.swift paket/Plaatje.app ekran
+          # Dock (128) ve Finder liste (32) boyutu: küçükte temiz mi?
+          for b in 128 32; do sips -Z "$b" ekran/simge-1024.png --out "ekran/simge-$b.png" >/dev/null; done
 
       - name: .build önbelleği (kaydet)
         if: always()
