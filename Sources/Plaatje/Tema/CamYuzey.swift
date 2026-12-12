@@ -25,22 +25,42 @@ extension View {
 }
 
 /// Pencerenin sıcak zemini: kâğıt rengi ve iki yumuşak parıltı (tuvaldeki radial-gradient'ler).
+/// Her düzen kendi parıltılarını varsayılansız bir `switch` ile seçer (R4-12): yeni düzen unutulamaz.
 struct ArkaPlan: View {
-    enum Duzen { case kitaplik, oku }
+    enum Duzen { case kitaplik, oku, hikaye }
     var duzen: Duzen = .kitaplik
 
+    /// Bir parıltı: renk, merkez ve bitiş yarıçapı (çerçevenin kesri).
+    private struct Parilti {
+        let renk: Color
+        let merkez: UnitPoint
+        let yaricap: CGFloat
+    }
+
+    /// Üstteki (büyük) ve alttaki parıltı.
+    private var pariltilar: (ust: Parilti, alt: Parilti) {
+        switch duzen {
+        case .kitaplik:
+            (Parilti(renk: Tema.Renk.maviParilti, merkez: UnitPoint(x: 0.2, y: 0.1), yaricap: 0.75),
+             Parilti(renk: Tema.Renk.sicakParilti, merkez: UnitPoint(x: 0.9, y: 0.85), yaricap: 0.65))
+        case .oku:
+            (Parilti(renk: Tema.Renk.sicakParilti, merkez: UnitPoint(x: 0.12, y: 0.18), yaricap: 0.75),
+             Parilti(renk: Tema.Renk.maviParilti, merkez: UnitPoint(x: 0.92, y: 0.9), yaricap: 0.65))
+        case .hikaye:
+            // Tuval (Hikaye.dc.html): sağ üstte sıcak, sol altta lila parıltı.
+            (Parilti(renk: Tema.Renk.sicakParilti, merkez: UnitPoint(x: 0.85, y: 0.12), yaricap: 0.75),
+             Parilti(renk: Tema.Renk.lilaParilti, merkez: UnitPoint(x: 0.08, y: 0.92), yaricap: 0.65))
+        }
+    }
+
     var body: some View {
-        let (ust, alt) = duzen == .kitaplik
-            ? (Tema.Renk.maviParilti, Tema.Renk.sicakParilti)
-            : (Tema.Renk.sicakParilti, Tema.Renk.maviParilti)
+        let (ust, alt) = pariltilar
         ZStack {
             Tema.Renk.zemin
-            EllipticalGradient(colors: [ust, ust.opacity(0)],
-                               center: UnitPoint(x: duzen == .kitaplik ? 0.2 : 0.12, y: duzen == .kitaplik ? 0.1 : 0.18),
-                               startRadiusFraction: 0, endRadiusFraction: 0.75)
-            EllipticalGradient(colors: [alt, alt.opacity(0)],
-                               center: UnitPoint(x: duzen == .kitaplik ? 0.9 : 0.92, y: duzen == .kitaplik ? 0.85 : 0.9),
-                               startRadiusFraction: 0, endRadiusFraction: 0.65)
+            EllipticalGradient(colors: [ust.renk, ust.renk.opacity(0)], center: ust.merkez,
+                               startRadiusFraction: 0, endRadiusFraction: ust.yaricap)
+            EllipticalGradient(colors: [alt.renk, alt.renk.opacity(0)], center: alt.merkez,
+                               startRadiusFraction: 0, endRadiusFraction: alt.yaricap)
         }
         .accessibilityHidden(true)
     }

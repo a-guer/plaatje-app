@@ -4,7 +4,7 @@ import Testing
 import PlaatjeCore
 @testable import Plaatje
 
-/// Kelime kartının saf mantığı: resim alanının durumu ve sakin Türkçe metinleri, yaka satırı,
+/// Kelime kartının saf mantığı: resim alanının durumu ve sakin Türkçe metinleri,
 /// Lego tuğlaları, aile çiplerinin simgesi, "Daha fazla" başlığı, aha vurguları ve kart hataları.
 @Suite struct KartMantigiTests {
     private let kart = KartIcerigi(
@@ -15,6 +15,17 @@ import PlaatjeCore
         ornek: Ornek(nl: "Oma ligt in het ziekenhuis.", tr: "Büyükanne hastanede yatıyor."))
 
     // MARK: Resim alanı
+
+    /// Kartın ses düğmesi isimde artikeliyle okur ("het ziekenhuis"), diğerlerinde yalnız lemmayı.
+    @Test func sesliMetin() {
+        #expect(KartMantigi.sesliMetin(lemma: "ziekenhuis", tur: .isim, artikel: .het) == "het ziekenhuis")
+        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: .isim, artikel: .de) == "de fiets")
+        // İçerik gelmeden (artikel yok) ya da isim değilse yalnız lemma.
+        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: .isim, artikel: nil) == "fiets")
+        #expect(KartMantigi.sesliMetin(lemma: "opbellen", tur: .fiil, artikel: nil) == "opbellen")
+        #expect(KartMantigi.sesliMetin(lemma: "nieuw", tur: .sifat, artikel: .het) == "nieuw")
+        #expect(KartMantigi.sesliMetin(lemma: "fiets", tur: nil, artikel: .de) == "fiets")
+    }
 
     @Test func hazirDurumuResmiGosterir() {
         #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .hazir("resimler/a.svg"), guncel: nil)
@@ -44,6 +55,11 @@ import PlaatjeCore
         #expect(KartMantigi.resim(kart: kart, tur: .islev, durum: .yok, guncel: nil) == .resimsiz)
         #expect(KartMantigi.resim(kart: kart, tur: .ozelAd, durum: .yok, guncel: nil) == .resimsiz)
         #expect(!KartMantigi.cizilir(.islev) && !KartMantigi.cizilir(.ozelAd) && KartMantigi.cizilir(.fiil))
+        // Sayı da çizilmez (I2): kart sonsuza dek "Çiziliyor" göstermez, yeniden çiz düğmesi yok.
+        #expect(!KartMantigi.cizilir(.sayi))
+        #expect(KartMantigi.resim(kart: kart, tur: .sayi, durum: .yok, guncel: nil) == .resimsiz)
+        #expect(!KartMantigi.yenidenCizGorunur(kart: kart, tur: .sayi))
+        #expect(!KartMantigi.yenidenCizilebilir(kart: kart, tur: .sayi, durum: .yok))
     }
 
     @Test func hatalarSakinNotOlur() {
@@ -51,6 +67,9 @@ import PlaatjeCore
         #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .anahtarHatali, guncel: nil) == .not(.anahtarHatali))
         #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .yarin, guncel: nil) == .not(.yarin))
         #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .cizilemedi, guncel: nil) == .not(.cizilemedi))
+        #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .ayarHatali, guncel: nil) == .not(.ayarHatali))
+        #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .yogun, guncel: "resimler/a.svg")
+                == .resim("resimler/a.svg", not: .yogun))
         // Eski resim varsa resim kalır, not yanında durur.
         #expect(KartMantigi.resim(kart: kart, tur: .isim, durum: .yarin, guncel: "resimler/a.svg")
                 == .resim("resimler/a.svg", not: .yarin))
@@ -65,6 +84,13 @@ import PlaatjeCore
         #expect(KartNotu.anahtarHatali.eylem == .ayarlariAc)
         #expect(KartNotu.cizilemedi.eylem == .yenidenDene)
         #expect(KartNotu.baglantiYok.eylem == nil && KartNotu.yarin.eylem == nil)
+        // Adres sorunu anahtar sorunu değildir: kendi sakin notu.
+        #expect(KartNotu.ayarHatali.metin == "Ayarlar'daki sunucu adresini kontrol et")
+        #expect(KartNotu.ayarHatali.eylem == .ayarlariAc)
+        #expect(!KartNotu.ayarHatali.metin.contains("anahtar"))
+        // 429: bağlantı yok değil, sunucu meşgul.
+        #expect(KartNotu.yogun.metin == "Sunucu şu an yoğun, biraz sonra çizerim")
+        #expect(KartNotu.yogun.eylem == nil)
         #expect(KartEylemi.ayarlariAc.metin == "Ayarlar'ı aç")
         #expect(KartEylemi.yenidenDene.metin == "Yeniden dene")
     }
@@ -78,14 +104,35 @@ import PlaatjeCore
         #expect(!KartMantigi.yenidenCizilebilir(kart: kart, tur: .islev, durum: .yok))
     }
 
-    // MARK: Yaka
+    @Test func yenidenCizBekleyenDurumdaGerekcesiyleKapali() {
+        // Kuyruk bu durumlarda yeni çizim istemez: düğme sessizce boşa basılmasın, nedeni söylensin.
+        let gerekceler: [(CizimDurumu, String)] = [
+            (.baglantiYok, "Bağlantı gelince çizerim"),
+            (.yogun, "Sunucu yoğun, biraz sonra çizerim"),
+            (.anahtarHatali, "Önce Ayarlar'daki anahtarı düzelt"),
+            (.ayarHatali, "Önce Ayarlar'daki adresi düzelt"),
+            (.yarin, "Bugünlük çizim hakkı doldu"),
+        ]
+        for (d, g) in gerekceler {
+            #expect(!KartMantigi.yenidenCizilebilir(kart: kart, tur: .isim, durum: d), "\(d)")
+            #expect(KartMantigi.yenidenCizEngeli(d) == g)
+        }
+        #expect(KartMantigi.yenidenCizEngeli(.ciziliyor) == "Resim çiziliyor")
+        #expect(KartMantigi.yenidenCizEngeli(.hazir("x")) == nil)
+        #expect(KartMantigi.yenidenCizEngeli(.cizilemedi) == nil)
+        #expect(KartMantigi.yenidenCizEngeli(.yok) == nil)
+    }
 
-    @Test func yakaSatiriYalnizArtikelliIsimde() {
-        #expect(KartMantigi.yaka(.de)?.metin == "de yakasında")
-        #expect(KartMantigi.yaka(.het)?.metin == "het yakasında")
-        #expect(KartMantigi.yaka(.de)?.simge == "house")
-        #expect(KartMantigi.yaka(.het)?.simge == "building.2")
-        #expect(KartMantigi.yaka(nil) == nil)
+    @Test func turBelliDegilseCizilmez() {
+        #expect(KartMantigi.resim(kart: kart, tur: .diger, durum: .yok, guncel: nil, turBelli: false)
+                == .not(.turBekleniyor))
+        #expect(KartNotu.turBekleniyor.metin == "Tür belli olunca çizerim")
+        #expect(KartNotu.turBekleniyor.simge == "ellipsis.circle")
+        #expect(KartNotu.turBekleniyor.eylem == nil)
+        #expect(KartMantigi.yenidenCizEngeli(.yok, turBelli: false) == "Tür belli olunca çizebilirim")
+        #expect(!KartMantigi.yenidenCizilebilir(kart: kart, tur: .diger, durum: .yok, turBelli: false))
+        #expect(!KartMantigi.cizilir(.diger, turBelli: false))
+        #expect(KartMantigi.cizilir(.diger, turBelli: true))
     }
 
     // MARK: Tuğlalar
@@ -176,17 +223,67 @@ import PlaatjeCore
 
     @Test func kartHatasiSakinDil() {
         #expect(KartHatasi(.ayarYok).eylem == .ayarlariAc)
+        #expect(KartHatasi(.ayarYok).metin(ayarlarTamam: true) == "Ayarlar'daki sunucu adresini kontrol et")
+        #expect(!KartHatasi(.ayarYok).baslik(ayarlarTamam: true).contains("Anahtar")
+                && !KartHatasi(.ayarYok).metin(ayarlarTamam: true).contains("anahtar"))
+        // Bağlantı gelince kart kendiliğinden yeniden denenir.
+        #expect(KartHatasi(.baglantiYok).metin(ayarlarTamam: true) == "Bağlantı gelince kendiliğinden getiririm")
         #expect(KartHatasi(.yetkisiz) == .anahtar)
-        #expect(KartHatasi(.yetkisiz).metin == "Ayarlar'daki anahtarı kontrol et")
+        #expect(KartHatasi(.yetkisiz).metin(ayarlarTamam: true) == "Ayarlar'daki anahtarı kontrol et")
         #expect(KartHatasi(.baglantiYok) == .baglanti)
         #expect(KartHatasi(.baglantiYok).eylem == .yenidenDene)
         #expect(KartHatasi(.kotaDoldu) == .yogun)
         #expect(KartHatasi(.sunucu(500)) == .genel)
         #expect(KartHatasi(.bicim) == .genel)
         for h in [KartHatasi.ayarYok, .anahtar, .baglanti, .yogun, .genel] {
-            #expect(!h.baslik.isEmpty && !h.metin.isEmpty)
-            #expect(!h.baslik.contains("Hata") && !h.metin.contains("!"))
+            #expect(!h.baslik(ayarlarTamam: true).isEmpty && !h.metin(ayarlarTamam: true).isEmpty)
+            #expect(!h.baslik(ayarlarTamam: true).contains("Hata") && !h.metin(ayarlarTamam: true).contains("!"))
         }
+    }
+
+    /// M1: bağlantı hiç kurulmadıysa kart kurulumu ister (Oku şeridindeki "bağlantıyı kur" gibi);
+    /// kurulduysa Plan 1 metni adresi denetletir. Simge her iki durumda dişli.
+    @Test func ayarYokKurulumaGore() {
+        let h = KartHatasi.ayarYok
+        #expect(h.baslik(ayarlarTamam: false) == "Bağlantı henüz kurulmadı")
+        #expect(h.metin(ayarlarTamam: false) == "Ayarlar'dan sunucu adresini ve anahtarı gir")
+        #expect(h.baslik(ayarlarTamam: true) == "Bağlantı ayarı tamam değil")
+        #expect(h.metin(ayarlarTamam: true) == "Ayarlar'daki sunucu adresini kontrol et")
+        #expect(h.simge == "gearshape")
+        #expect(h.eylem == .ayarlariAc)
+        // Öteki hatalar kuruluma bağlı değil.
+        for d in [KartHatasi.anahtar, .baglanti, .yogun, .genel] {
+            #expect(d.baslik(ayarlarTamam: false) == d.baslik(ayarlarTamam: true))
+            #expect(d.metin(ayarlarTamam: false) == d.metin(ayarlarTamam: true))
+        }
+    }
+
+    // MARK: Bağlantı dönüşü
+
+    @Test func baglantiHatasindaKartKendiliginden() {
+        let a = KelimeAnahtari(lemma: "huis", anlamNo: 1)
+        let i = KartIstegi(anahtar: a, tur: .isim, cumle: "x", cozumlu: true)
+        #expect(BaglantiDonusu.kartYenilenir(acikKart: a, istek: i, hata: .baglanti))
+        #expect(!BaglantiDonusu.kartYenilenir(acikKart: a, istek: i, hata: .genel))
+        #expect(!BaglantiDonusu.kartYenilenir(acikKart: a, istek: i, hata: nil))
+        #expect(!BaglantiDonusu.kartYenilenir(acikKart: nil, istek: i, hata: .baglanti))
+        let b = KelimeAnahtari(lemma: "boom", anlamNo: 1)
+        #expect(!BaglantiDonusu.kartYenilenir(acikKart: b, istek: i, hata: .baglanti))
+        #expect(!BaglantiDonusu.kartYenilenir(acikKart: a, istek: nil, hata: .baglanti))
+        // Geri çekilen bekleme: yalnız bağlantı hatasında.
+        #expect(BaglantiDonusu.kartBeklemesi(.baglanti, adim: 0) == .seconds(15))
+        #expect(BaglantiDonusu.kartBeklemesi(.baglanti, adim: 1) == .seconds(60))
+        #expect(BaglantiDonusu.kartBeklemesi(.baglanti, adim: 9) == .seconds(300))
+        #expect(BaglantiDonusu.kartBeklemesi(.genel, adim: 0) == nil)
+        #expect(BaglantiDonusu.kartBeklemesi(.ayarYok, adim: 0) == nil)
+    }
+
+    @Test func cozumlenmemisSozcukYuzeyBiciminden() {
+        let p = OkumaParcasi(id: 3, metin: "Huizen", kelimeMi: true)
+        #expect(p.kartAnahtari == KelimeAnahtari(lemma: "huizen", anlamNo: 1))
+        let c = OkumaParcasi(id: 3, metin: "Huizen", kelimeMi: true, anahtar: KelimeAnahtari(lemma: "huis", anlamNo: 1))
+        #expect(c.kartAnahtari == KelimeAnahtari(lemma: "huis", anlamNo: 1))
+        #expect(OkumaParcasi(id: 1, metin: ", ", kelimeMi: false).kartAnahtari == nil)
     }
 
     // MARK: Ölçü

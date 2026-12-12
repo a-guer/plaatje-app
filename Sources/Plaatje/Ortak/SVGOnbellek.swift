@@ -27,6 +27,16 @@ enum SVGOnbellek {
         return temel.appendingPathComponent("veri-\(ozet(kok))", isDirectory: true)
     }
 
+    /// Bir kökün PNG'lerini siler (R3-4: geri yüklemeden sonra eski kitaplığın resimleri görünmesin).
+    /// Yalnız klasörün kendi `.png` dosyaları: varsayılan kökün klasörü öbür köklerin `veri-*` alt
+    /// klasörlerini de taşır, onlara dokunulmaz. Açılışta, rasterleştirici bağlanmadan önce çağrılır.
+    static func temizle(_ klasor: URL) {
+        let fm = FileManager.default
+        for ad in (try? fm.contentsOfDirectory(atPath: klasor.path)) ?? [] where ad.lowercased().hasSuffix(".png") {
+            try? fm.removeItem(at: klasor.appendingPathComponent(ad))
+        }
+    }
+
     static func temelKlasor() -> URL {
         let onbellek = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Caches")

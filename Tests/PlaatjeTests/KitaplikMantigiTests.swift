@@ -103,6 +103,51 @@ import PlaatjeCore
         #expect(!DosyaBirakma.markdownMu(URL(fileURLWithPath: "/a/x.txt")))
     }
 
+    /// E-kitap kabul edilir ve düz metin yolundan ayrılır (R4-3); web adresi e-kitap sayılmaz.
+    @Test func epubKabulEdilir() {
+        let kitap = URL(fileURLWithPath: "/a/b.EPUB")
+        #expect(DosyaBirakma.kabulEdilir(kitap))
+        #expect(DosyaBirakma.epubMu(kitap))
+        #expect(!DosyaBirakma.epubMu(URL(fileURLWithPath: "/a/b.txt")))
+        #expect(!DosyaBirakma.markdownMu(kitap))
+        #expect(!DosyaBirakma.epubMu(URL(string: "https://example.com/kitap.epub")!))
+        #expect(!DosyaBirakma.kabulEdilir(URL(fileURLWithPath: "/a/b.pdf")))
+    }
+
+    /// Safari'den sürüklenen bağlantı dosya değildir: bağlantı olarak eklenir; dosya adresi bağlantı sayılmaz.
+    @Test func httpBirakmaBaglantidir() {
+        let web = URL(string: "https://nos.nl/a")!
+        #expect(DosyaBirakma.kabulEdilir(web) == false)
+        #expect(DosyaBirakma.webBaglantisi(web) == web)
+        #expect(DosyaBirakma.webBaglantisi(URL(string: "http://nos.nl/artikel/2563412")!)
+                == URL(string: "http://nos.nl/artikel/2563412")!)
+        // .txt ile biten web adresi de dosya değil, bağlantıdır.
+        #expect(DosyaBirakma.webBaglantisi(URL(string: "https://example.com/a.txt")!)
+                == URL(string: "https://example.com/a.txt")!)
+        #expect(DosyaBirakma.webBaglantisi(URL(fileURLWithPath: "/a/Brief.txt")) == nil)
+        #expect(DosyaBirakma.webBaglantisi(URL(string: "file:///a/b.html")!) == nil)
+        #expect(DosyaBirakma.webBaglantisi(URL(string: "javascript:alert(1)")!) == nil)
+        #expect(DosyaBirakma.webBaglantisi(URL(string: "ftp://nos.nl/a")!) == nil)
+    }
+
+    /// Bırakılan e-kitap bellekte okunur: başlık OPF'den, bölümler `Metin`'e (R4-3); DRM ve ZIP olmayan dosya sakin
+    /// bir hatadır, var olmayan dosya `.bozuk`.
+    @Test func epubDosyasiOkunur() throws {
+        let klasor = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Ornekler/epub")
+        let tarih = Date(timeIntervalSince1970: 1_800_000_000)
+        let metin = try epubDosyasiniOku(klasor.appendingPathComponent("basit3.epub"), tarih: tarih).get()
+        #expect(metin.baslik == "Ayşes week")
+        #expect(metin.kaynak == .epub)
+        #expect(metin.eklenme == tarih)
+        #expect(metin.bolumler?.map(\.baslik) == ["Maandag", "Thuis"])
+        #expect(throws: EpubHatasi.korumali) { try epubDosyasiniOku(klasor.appendingPathComponent("drm.epub")).get() }
+        #expect(throws: EpubHatasi.zipDegil) {
+            try epubDosyasiniOku(klasor.appendingPathComponent("zipdegil.epub")).get()
+        }
+        #expect(throws: EpubHatasi.bozuk) { try epubDosyasiniOku(klasor.appendingPathComponent("yok.epub")).get() }
+    }
+
     @Test func markdownSadelesir() {
         let md = "# Brief van school\n\nBeste **ouders**,\n## Datum\nDe __avond__ is om 19:00 uur."
         #expect(markdownSadelestir(md) == "Brief van school\n\nBeste ouders,\nDatum\nDe avond is om 19:00 uur.")
@@ -131,6 +176,29 @@ import PlaatjeCore
         let m = Metin(baslik: "x", kaynak: .yapistirma, sayfalar: ["a", "b", "c"], eklenme: tarih(2025, 3, 2))
         #expect(kaynakSatiri(m, simdi: tarih(2026, 12, 10), takvim: takvim)
                 == "Yapıştırılan metin · 2 Mar 2025 · 3 sayfa")
+    }
+
+    /// "Kaynağı aç" yalnız web adresini açar; adressiz ya da başka şemalı kayıtta menü öğesi yok.
+    @Test func kaynakAdresiYalnizWeb() {
+        var m = Metin(baslik: "x", kaynak: .baglanti, sayfalar: ["a"], adres: "https://nos.nl/artikel/2563412")
+        #expect(kaynakAdresi(m) == URL(string: "https://nos.nl/artikel/2563412")!)
+        #expect(kaynakAdresi(m)?.host() == "nos.nl")
+        m.adres = nil
+        #expect(kaynakAdresi(m) == nil)
+        for kotu in ["javascript:alert(1)", "file:///etc/hosts", "", "nos.nl/a"] {
+            m.adres = kotu
+            #expect(kaynakAdresi(m) == nil)
+        }
+    }
+
+    @Test func kaynakSatiriEkitap() {
+        let bolumler = [MetinBolumu(baslik: "Maandag", ilkSayfa: 0), MetinBolumu(baslik: "Thuis", ilkSayfa: 5),
+                        MetinBolumu(baslik: "Het weekend", ilkSayfa: 9)]
+        var m = Metin(baslik: "Ayşes week", kaynak: .epub, sayfalar: Array(repeating: "a", count: 12),
+                      eklenme: tarih(2026, 12, 9), bolumler: bolumler)
+        #expect(kaynakSatiri(m, simdi: tarih(2026, 12, 10), takvim: takvim) == "E-kitap · 9 Ara · 3 bölüm · 12 sayfa")
+        m.bolumler = nil
+        #expect(kaynakSatiri(m, simdi: tarih(2026, 12, 10), takvim: takvim) == "E-kitap · 9 Ara · 12 sayfa")
     }
 
     @Test func baglanti() {

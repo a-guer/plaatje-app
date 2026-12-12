@@ -56,7 +56,7 @@ public enum KartIstemi {
         MesajIstegi(
             model: "claude-haiku-5-5", maxTokens: 8000, system: sistem,
             kullanici: "Lemma: \(anahtar.lemma)\nTür: \(tur.rawValue)\nCümle: \(cumle)",
-            dusunme: true, efor: "low", jsonSema: sema)
+            dusunme: true, efor: "low", jsonSema: sema, zamanAsimi: Cozumleme.zamanAsimi)
     }
 
     private static func kirp(_ s: String, _ sinir: Int = 40) -> String {

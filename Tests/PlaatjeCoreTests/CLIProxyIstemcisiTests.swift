@@ -25,11 +25,28 @@ private final class SahteTasiyici: HTTPTasiyici, @unchecked Sendable {
     }
 }
 
+/// Hiç yanıt vermeyen taşıyıcı; iptal edilince bunu kaydeder.
+private actor YavasTasiyici: HTTPTasiyici {
+    private var iptal = false
+    func iptalEdildi() -> Bool { iptal }
+    private func isaretle() { iptal = true }
+
+    nonisolated func gonder(_ istek: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        do {
+            try await Task.sleep(for: .seconds(60))
+        } catch {
+            await isaretle()
+            throw URLError(.cancelled)
+        }
+        throw URLError(.timedOut)
+    }
+}
+
 private func govde(_ stop: String, _ content: String) -> Data {
     Data(#"{"id":"x","content":\#(content),"stop_reason":"\#(stop)","usage":{"input_tokens":12,"output_tokens":34,"extra":1},"yeni":true}"#.utf8)
 }
 
-private func istemci(_ t: SahteTasiyici) -> CLIProxyIstemcisi {
+private func istemci(_ t: any HTTPTasiyici) -> CLIProxyIstemcisi {
     CLIProxyIstemcisi(adres: adres, anahtar: sahteAnahtar, tasiyici: t)
 }
 
@@ -125,14 +142,55 @@ private func istek(dusunme: Bool = false, sema: JSONDegeri? = nil) -> MesajIsteg
     @Test func urlHatasiEslemesi() async {
         let t = SahteTasiyici { _ in throw URLError(.cancelled) }
         await #expect(throws: CancellationError.self) { try await istemci(t).gonder(istek()) }
-        for kod in [URLError.Code.badURL, .secureConnectionFailed] {
+        // Yalnız gerçekten ayardan kaynaklanan, yeniden denemeyle düzelmeyen hatalar `.ayarYok`.
+        let ayar: [URLError.Code] = [.badURL, .unsupportedURL, .appTransportSecurityRequiresSecureConnection,
+                                     .serverCertificateUntrusted, .serverCertificateHasBadDate,
+                                     .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid,
+                                     .clientCertificateRejected, .clientCertificateRequired]
+        for kod in ayar {
             let t = SahteTasiyici { _ in throw URLError(kod) }
-            await #expect(throws: YZHatasi.ayarYok) { try await istemci(t).gonder(istek()) }
+            await #expect(throws: YZHatasi.ayarYok, "\(kod)") { try await istemci(t).gonder(istek()) }
         }
-        for kod in [URLError.Code.notConnectedToInternet, .cannotConnectToHost, .timedOut, .networkConnectionLost, .cannotFindHost] {
+        // Geri kalan her şey geçicidir: bağlantı gelince düzelebilir.
+        let gecici: [URLError.Code] = [.notConnectedToInternet, .cannotConnectToHost, .timedOut,
+                                       .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed,
+                                       .badServerResponse, .cannotParseResponse, .secureConnectionFailed,
+                                       .internationalRoamingOff, .callIsActive, .resourceUnavailable, .unknown]
+        for kod in gecici {
             let t = SahteTasiyici { _ in throw URLError(kod) }
-            await #expect(throws: YZHatasi.baglantiYok) { try await istemci(t).gonder(istek()) }
+            await #expect(throws: YZHatasi.baglantiYok, "\(kod)") { try await istemci(t).gonder(istek()) }
         }
+        // URLError olmayan taşıyıcı hatası da geçici sayılır.
+        struct Baska: Error {}
+        let b = SahteTasiyici { _ in throw Baska() }
+        await #expect(throws: YZHatasi.baglantiYok) { try await istemci(b).gonder(istek()) }
+    }
+
+    @Test func zamanAsimiBaglantiYokOlur() async {
+        // Soket açık ama yanıt hiç gelmiyor (Tailscale, Wi-Fi düştü): istek sınırında kesilir.
+        let t = YavasTasiyici()
+        var i = istek()
+        i.zamanAsimi = .milliseconds(50)
+        let bas = ContinuousClock.now
+        await #expect(throws: YZHatasi.baglantiYok) { try await istemci(t).gonder(i) }
+        // Taşıyıcı 60 sn uyur: sınır yalnız "beklemedi" der. Paylaşılan CI'da 50 ms'lik kesme 11,7 sn ölçüldü (`tas-3b`).
+        #expect(ContinuousClock.now - bas < .seconds(30))
+        #expect(await t.iptalEdildi())
+    }
+
+    @Test func zamanAsimiYoksaBeklenir() async throws {
+        let t = SahteTasiyici { _ in (govde("end_turn", #"[{"type":"text","text":"a"}]"#), 200) }
+        var i = istek()
+        i.zamanAsimi = .seconds(30)
+        #expect(try await istemci(t).gonder(i).metin == "a")
+    }
+
+    @Test func haikuCagrilariKisaSinirli() {
+        let k = KelimeAnahtari(lemma: "huis", anlamNo: 1)
+        #expect(KartIstemi.istek(anahtar: k, tur: .isim, cumle: "x").zamanAsimi == .seconds(45))
+        #expect(Cozumleme.istek(belirtecler: belirtecle("Het huis.")).zamanAsimi == .seconds(45))
+        // Çizim uzun sınırı (taşıyıcınınki) kullanır.
+        #expect(CizimIstemi.kelimeIstegi(anahtar: k, anlam: "ev").zamanAsimi == nil)
     }
 
     @Test func istemciAnahtariYansitmaIleSizdirmaz() {

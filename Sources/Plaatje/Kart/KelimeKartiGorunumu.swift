@@ -77,10 +77,19 @@ struct KelimeKarti: View {
         let lemma: String
         let kart: KartIcerigi?
         let tur: SozcukTuru?
+        /// Tür çözümlemeden geldi mi (K14); yoksa resim ve "yeniden çiz" bekler.
+        let turBelli: Bool
         let hata: KartHatasi?
         let cizim: CizimDurumu
         let resim: KartResmi
+        /// Diskte bir çizimi var (köy satırı: "yerleşti" ya da "yerleşecek").
+        let cizimVar: Bool
         var artikel: Artikel? { kart?.artikel }
+        /// Kelimenin köydeki yeri; türü belli değilse ya da köye girmeyen türse nil (satır yok).
+        var koyYeri: KoyYeri? {
+            guard turBelli, let tur = tur else { return nil }
+            return PlaatjeCore.koyYeri(tur: tur, artikel: artikel)
+        }
         var yukleniyor: Bool { kart == nil && hata == nil }
     }
 
@@ -88,11 +97,13 @@ struct KelimeKarti: View {
         let kayit = durum.kelimeler[anahtar]
         let kart = kayit?.kart
         let tur = kayit?.tur ?? durum.kartIstegi?.tur
+        let turBelli = kayit?.turBiliniyor ?? durum.kartIstegi?.cozumlu ?? true
         let hata = kart == nil ? durum.kartHatasi : nil
         let cizim = kart.map { durum.cizimDurumu(.kelime(anahtar, anlam: $0.anlam)) } ?? .yok
         let resim = KartMantigi.resim(kart: kart, tur: tur, durum: cizim, guncel: kayit?.guncelCizim?.dosya,
-                                      kartHatasi: hata != nil)
-        return Hal(lemma: anahtar.lemma, kart: kart, tur: tur, hata: hata, cizim: cizim, resim: resim)
+                                      kartHatasi: hata != nil, turBelli: turBelli)
+        return Hal(lemma: anahtar.lemma, kart: kart, tur: tur, turBelli: turBelli, hata: hata,
+                   cizim: cizim, resim: resim, cizimVar: kayit?.guncelCizim != nil)
     }
 
     var body: some View {
@@ -288,24 +299,16 @@ struct KelimeKarti: View {
                         .padding(.top, 6)
                         .transition(.opacity)
                 }
-                if let yaka = KartMantigi.yaka(kart.artikel) {
-                    Label {
-                        Text(yaka.metin).fontWeight(.semibold)
-                    } icon: {
-                        Image(systemName: yaka.simge)
-                            .font(.system(size: 15))
-                    }
-                    .font(.system(size: 13))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(artikelRengi(kart.artikel))
-                    .padding(.top, 6)
-                    .transition(.opacity)
+                if let satir = kartYeriSatiri(h.koyYeri, cizimVar: h.cizimVar) {
+                    KoySatiri(satir: satir, artikel: kart.artikel, yaka: h.koyYeri == .deYakasi || h.koyYeri == .hetYakasi)
+                        .padding(.top, 6)
+                        .transition(.opacity)
                 }
             } else if let hata = h.hata {
                 KartHataGorunumu(hata: hata)
                     .transition(.opacity)
             } else {
-                iskeletSatirlari(isim: h.tur == .isim, olcu)
+                iskeletSatirlari(koySatiri: h.koyYeri != nil, olcu)
                     .transition(.opacity)
             }
         }
@@ -342,8 +345,31 @@ struct KelimeKarti: View {
             .environment(\.locale, Locale(identifier: "nl_NL"))
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            YakindaDaire(ad: "Sesli oku", simge: "speaker.wave.2", boyut: 44)
+            sesDugmesi(h)
         }
+    }
+
+    /// "Sesli oku": 44 pt cam daire. İsimde artikeliyle okur (`KartMantigi.sesliMetin`); sayfa okunuyorsa
+    /// duraklatır (R3-30). Okurken hoparlör dalgalanır. Ses yoksa rehber bu düğmenin altında açılır.
+    private func sesDugmesi(_ h: Hal) -> some View {
+        let okunuyor = durum.seslendirici.kelimeOkunuyor
+        return Button {
+            let metin = KartMantigi.sesliMetin(lemma: h.lemma, tur: h.tur, artikel: h.artikel)
+            if durum.seslendirici.kelimeyiOku(metin) == .sesYok { durum.sesRehberiYeri = .kart }
+        } label: {
+            Image(systemName: "speaker.wave.2")
+                .font(.system(size: 17, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(Tema.Renk.murekkep)
+                .symbolEffect(.variableColor.iterative, isActive: okunuyor && !hareketiAzalt)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
+        .anchorPreference(key: SesRehberiCapasi.self, value: .bounds) { [.kart: $0] }
+        .help("Sesli oku")
+        .accessibilityLabel(Text("Sesli oku"))
     }
 
     /// Aha satırı: tırnak içi kalın ve mürekkep renginde (tuvaldeki "hastalar evi").
@@ -357,8 +383,8 @@ struct KelimeKarti: View {
         }
     }
 
-    /// İçerik gelmeden önce son düzenle aynı yükseklikte çizgiler (anlam, iki satır aha, yaka).
-    private func iskeletSatirlari(isim: Bool, _ olcu: KartOlcu) -> some View {
+    /// İçerik gelmeden önce son düzenle aynı yükseklikte çizgiler (anlam, iki satır aha, köy satırı).
+    private func iskeletSatirlari(koySatiri: Bool, _ olcu: KartOlcu) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             iskeletCizgisi(genislik: 150, yukseklik: olcu.anlam * 0.9, satir: (olcu.anlam * 1.22).rounded())
             // Satır aralıkları CI görüntüsünde ölçüldü (aha satırları 26 pt arayla; yaka 36 pt aşağıda):
@@ -368,7 +394,7 @@ struct KelimeKarti: View {
                 iskeletCizgisi(genislik: 300, yukseklik: 13, satir: olcu.aha + olcu.ahaSatirAraligi)
             }
             .padding(.top, 2)
-            if isim {
+            if koySatiri {
                 iskeletCizgisi(genislik: 112, yukseklik: 11, satir: 18)
                     .padding(.top, 4)
             }
@@ -420,7 +446,8 @@ struct KelimeKarti: View {
                 .accessibilityValue(Text(fazla ? "açık" : "kapalı"))
             }
             if KartMantigi.yenidenCizGorunur(kart: h.kart, tur: h.tur) {
-                let olur = KartMantigi.yenidenCizilebilir(kart: h.kart, tur: h.tur, durum: h.cizim)
+                let olur = KartMantigi.yenidenCizilebilir(kart: h.kart, tur: h.tur, durum: h.cizim,
+                                                          turBelli: h.turBelli)
                 Button {
                     Task { await durum.yenidenCiz(anahtar) }
                 } label: {
@@ -429,7 +456,10 @@ struct KelimeKarti: View {
                 }
                 .buttonStyle(SadeDugme())
                 .disabled(!olur)
-                .help(olur ? "Bu anlam için yeni bir resim çizilir; eskisi kaybolmaz" : "Resim çiziliyor")
+                // Kapalıysa nedeni (bağlantı, anahtar, adres, günlük sınır, yoğunluk ya da süren çizim).
+                .help(KartMantigi.yenidenCizEngeli(h.cizim, turBelli: h.turBelli)
+                      ?? "Bu anlam için yeni bir resim çizilir; eskisi kaybolmaz")
+                .accessibilityHint(Text(KartMantigi.yenidenCizEngeli(h.cizim, turBelli: h.turBelli) ?? ""))
             }
             if case .resim(_, let not?) = h.resim {
                 NotSatiri(not: not, anahtar: anahtar)
@@ -446,7 +476,8 @@ struct KelimeKarti: View {
             .tint(Tema.Renk.dugme)
             .buttonBorderShape(.capsule)
             .controlSize(.extraLarge)
-            .keyboardShortcut(.cancelAction)
+            // Ses rehberi kartın üstündeyken Esc önce onu kapatır (rehber katmanı kendi Esc'ini alır).
+            .keyboardShortcut(durum.sesRehberiYeri == nil ? KeyboardShortcut.cancelAction : nil)
             .help("Okumaya dön (Esc)")
         }
         .symbolRenderingMode(.hierarchical)
@@ -574,8 +605,9 @@ private struct KagitDaire<Icerik: View>: View {
 // MARK: - Kalem
 
 /// Kâğıt dairede yavaş nefes alan kurşun kalem çizgisi: el yazısı halkaları yavaşça çizilir, kalem
-/// ucunu izler, çizgi bekler ve solar; döngü yeniden başlar. "Hareketi azalt" açıkken durağan.
-private struct KalemCizgisi: View {
+/// ucunu izler, çizgi bekler ve solar; döngü yeniden başlar. "Hareketi azalt" açıkken durağan. Hikâye
+/// karelerinde ve hazırlanıyor durumunda da kullanılır.
+struct KalemCizgisi: View {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     private static let dongu: Double = 4.2
@@ -661,8 +693,9 @@ private struct ParcaYerTutucu: View {
 
 // MARK: - Parıltı
 
-/// İskelet çizgilerinde yavaş kayan ince parıltı; "Hareketi azalt" açıkken durağan iskelet.
-private struct Parilti: ViewModifier {
+/// İskelet çizgilerinde yavaş kayan ince parıltı; "Hareketi azalt" açıkken durağan iskelet. Çeviri
+/// baloncuğunun iskeleti de bunu kullanır.
+struct Parilti: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
     @Environment(\.colorScheme) private var renkDuzeni
 
@@ -688,7 +721,7 @@ private struct Parilti: ViewModifier {
 }
 
 extension View {
-    fileprivate func parilti() -> some View { modifier(Parilti()) }
+    func parilti() -> some View { modifier(Parilti()) }
 }
 
 // MARK: - Nasıl kurulmuş?
@@ -823,7 +856,7 @@ private struct TuglaGorunumu: View {
     /// Simge çizilemedi: yer tutucu durağan kalır (nefes almaz).
     private var basarisiz: Bool {
         switch durum {
-        case .baglantiYok, .anahtarHatali, .yarin, .cizilemedi: true
+        case .baglantiYok, .anahtarHatali, .ayarHatali, .yogun, .yarin, .cizilemedi: true
         default: false
         }
     }
@@ -1000,6 +1033,41 @@ private struct DahaFazlaBolumu: View {
     }
 }
 
+// MARK: - Köy satırı
+
+/// Tuvaldeki "Köyünde het yakasına yerleşti" satırı (metin çekirdekten, `kartYeriSatiri`): 13 pt ikincil
+/// yazı, artikel Fraunces italik ve de/het renginde; simge SF Symbol, yakadaki evde artikel renginde.
+private struct KoySatiri: View {
+    let satir: KartYeriSatiri
+    let artikel: Artikel?
+    /// İsim: simge ve vurgu artikel renginde.
+    let yaka: Bool
+
+    var body: some View {
+        Label {
+            metin
+        } icon: {
+            Image(systemName: satir.simge)
+                .font(.system(size: 16))
+                .foregroundStyle(yaka ? artikelRengi(artikel) : Tema.Renk.soluk)
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(Tema.Renk.soluk)
+        .symbolRenderingMode(.hierarchical)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: satir.onEk + (satir.vurgu ?? "") + satir.sonEk))
+    }
+
+    private var metin: Text {
+        guard let vurgu = satir.vurgu else { return Text(verbatim: satir.onEk + satir.sonEk) }
+        let v = Text(verbatim: vurgu)
+            .font(Tema.Yazi.baslik(15, agirlik: 500, italik: true))
+            .foregroundStyle(artikelRengi(artikel))
+        return Text("\(Text(verbatim: satir.onEk))\(v)\(Text(verbatim: satir.sonEk))")
+    }
+}
+
 // MARK: - Hata ve notlar
 
 /// Kart içeriği gelmediğinde anlam ve aha satırlarının yerinde sakin not ve tek eylem.
@@ -1010,7 +1078,7 @@ private struct KartHataGorunumu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label {
-                Text(hata.baslik)
+                Text(hata.baslik(ayarlarTamam: durum.ayarlarTamam))
             } icon: {
                 Image(systemName: hata.simge)
                     .foregroundStyle(Tema.Renk.soluk)
@@ -1018,7 +1086,7 @@ private struct KartHataGorunumu: View {
             .font(.system(size: 20, weight: .medium))
             .foregroundStyle(Tema.Renk.murekkep)
             .symbolRenderingMode(.hierarchical)
-            Text(hata.metin)
+            Text(hata.metin(ayarlarTamam: durum.ayarlarTamam))
                 .font(.system(size: 15))
                 .foregroundStyle(Tema.Renk.ikincil)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1129,26 +1197,6 @@ private struct KapatDugmesi: View {
         .glassEffect(.regular.interactive(), in: Circle())
         .help("Kapat (Esc)")
         .accessibilityLabel(Text("Kapat"))
-    }
-}
-
-/// Henüz çalışmayan denetim (Plan 3): soluk cam daire, ipucu "yakında"; VoiceOver'a "…, yakında".
-private struct YakindaDaire: View {
-    let ad: String
-    let simge: String
-    let boyut: CGFloat
-
-    var body: some View {
-        Image(systemName: simge)
-            .font(.system(size: 17, weight: .medium))
-            .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(Tema.Renk.soluk.opacity(0.55))
-            .frame(width: boyut, height: boyut)
-            .glassEffect(.regular, in: Circle())
-            .help("yakında")
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(ad))
-            .accessibilityValue(Text("yakında"))
     }
 }
 

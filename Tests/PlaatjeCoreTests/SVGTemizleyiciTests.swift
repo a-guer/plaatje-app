@@ -17,7 +17,20 @@ import Testing
         #expect(!c.contains("<image"))
         #expect(!c.contains("javascript"))
         #expect(c.contains(##"<use href="#a"/>"##))
-        #expect(c.contains(##"xlink:href="#a""##))
+        // xmlns:xlink atıldığı için xlink:href SVG 2 biçimine (href) çevrilir; çıktı iyi biçimli kalır.
+        #expect(!c.contains("xlink"))
+        #expect(c.components(separatedBy: ##"<use href="#a"/>"##).count - 1 == 2)
+    }
+
+    @Test func xlinkHrefHrefOlur() throws {
+        let c = try svgTemizle(##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1 1"><path id="a" d="M0 0h1"/><use xlink:href="#a"/><use href="#a" xlink:href="#b"/></svg>"##)
+        #expect(!c.contains("xlink"))
+        #expect(c.contains(##"<use href="#a"/>"##))
+        // İkisi birden varsa yalnız href kalır (yinelenen öznitelik XML'i bozardı).
+        #expect(!c.contains("#b"))
+        #expect(c.components(separatedBy: "href=").count - 1 == 2)
+        // Çıktı yeniden temizlenebilir (iyi biçimli).
+        #expect(throws: Never.self) { try svgTemizle(c) }
     }
 
     @Test func foreignObjectAtilir() throws {

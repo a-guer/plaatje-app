@@ -44,6 +44,24 @@ enum AyarIceAktar {
         return .success(dosya)
     }
 
+    /// İçe aktarılan ayar dosyasını siler (yalnız kullanıcı "Dosyayı sil"e basınca): anahtar düz metin olarak
+    /// diskte kalmasın. Yalnız verilen normal dosya silinir; klasör, eksik dosya ya da dosya olmayan adres false.
+    static func dosyayiSil(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let erisim = url.startAccessingSecurityScopedResource()
+        defer { if erisim { url.stopAccessingSecurityScopedResource() } }
+        var klasor: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &klasor), !klasor.boolValue else {
+            return false
+        }
+        do {
+            try FileManager.default.removeItem(at: url)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// En çok sınır + 1 bayt okunur; büyük dosya belleğe tümüyle alınmaz.
     private static func oku(_ url: URL) -> Result<Data, Hata> {
         let erisim = url.startAccessingSecurityScopedResource()

@@ -2,7 +2,7 @@
 import Foundation
 import PlaatjeCore
 
-// Kitaplık'ın arayüzsüz mantığı: kapak seçimi, dosya bırakma ve kaynak satırı.
+// Kitaplık'ın arayüzsüz mantığı: kapak seçimi, dosya ve bağlantı bırakma ve kaynak satırı.
 // SwiftUI'ye bağlı değildir; Linux'ta ayrı bir paketle de sınanır.
 
 /// Kapak resimleri: metnin ilk sayfasında çizimi olan ilk `enFazla` kelimenin güncel çizimi.
@@ -71,9 +71,9 @@ func markdownSadelestir(_ md: String) -> String {
     }.joined(separator: "\n")
 }
 
-/// Dosya bırakma kuralları.
+/// Dosya bırakma kuralları: düz metin (`.txt`, `.md`) ve e-kitap (`.epub`; R4-3).
 enum DosyaBirakma {
-    static let uzantilar: Set<String> = ["txt", "text", "md", "markdown"]
+    static let uzantilar: Set<String> = ["txt", "text", "md", "markdown", "epub"]
     /// Bir okuma metni için fazlasıyla yeterli; daha büyüğü büyük olasılıkla metin değildir.
     static let enBuyukBayt = 2_000_000
 
@@ -84,15 +84,58 @@ enum DosyaBirakma {
     static func markdownMu(_ url: URL) -> Bool {
         ["md", "markdown"].contains(url.pathExtension.lowercased())
     }
+
+    /// E-kitap mı: düz metin yoluna (2 MB sınırı) hiç girmez, `EpubOkuyucu`'ya gider.
+    static func epubMu(_ url: URL) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == "epub"
+    }
+
+    /// Bırakılan şey dosya değil bir web bağlantısıysa (Safari'den sürüklenen adres) onun adresi; `file:` ve
+    /// `http`/`https` dışındaki şemalarda nil. Adres `baglantiAdresi` kuralından geçer.
+    static func webBaglantisi(_ url: URL) -> URL? {
+        guard !url.isFileURL, let sema = url.scheme?.lowercased(), sema == "http" || sema == "https" else {
+            return nil
+        }
+        return baglantiAdresi(url.absoluteString)
+    }
 }
 
-/// Kart altındaki kaynak satırı: "Dosya · 9 Ara · 2 sayfa". Tarih bu yıldansa yılsız yazılır.
+/// Bırakılan e-kitabı okur ve `Metin`'e çevirir (ana aktör dışında çağrılır; K8): boyut önce denetlenir, 100 MB'tan
+/// büyük dosya belleğe hiç alınmaz; veri bellekte `EpubOkuyucu`'dan geçer. Başlık OPF'den, yoksa dosya adından,
+/// `metinBasligi`'nin 60 karakter kuralıyla (R4-19). Okunamayan dosya `.bozuk`, sayfasız kitap `.metinYok` olur.
+func epubDosyasiniOku(_ url: URL, tarih: Date = Date()) -> Result<Metin, EpubHatasi> {
+    guard let boyut = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return .failure(.bozuk) }
+    guard boyut <= EpubOkuyucu.enBuyukDosya else { return .failure(.cokBuyuk) }
+    guard let veri = try? Data(contentsOf: url) else { return .failure(.bozuk) }
+    do throws(EpubHatasi) {
+        let kitap = try EpubOkuyucu.oku(veri)
+        let opf = kitap.baslik?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let ad = opf.isEmpty ? url.deletingPathExtension().lastPathComponent : opf
+        guard let metin = epubMetni(kitap, baslik: metinBasligi(ad, enFazla: 60), tarih: tarih) else {
+            return .failure(.metinYok)
+        }
+        return .success(metin)
+    } catch {
+        return .failure(error)
+    }
+}
+
+/// Web bağlantısından gelen metnin kaynağı ("Kaynağı aç"): yalnız `http`/`https` adres; yoksa nil.
+func kaynakAdresi(_ metin: Metin) -> URL? {
+    guard let adres = metin.adres, let url = URL(string: adres), let sema = url.scheme?.lowercased(),
+          sema == "http" || sema == "https", let sunucu = url.host(), !sunucu.isEmpty else { return nil }
+    return url
+}
+
+/// Kart altındaki kaynak satırı: "Dosya · 9 Ara · 2 sayfa"; e-kitapta bölüm sayısıyla
+/// "E-kitap · 9 Ara · 3 bölüm · 12 sayfa" (bölümsüz kayıtta bölüm parçası yok). Tarih bu yıldansa yılsız yazılır.
 func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .current) -> String {
     let kaynak: String
     switch metin.kaynak {
     case .yapistirma: kaynak = "Yapıştırılan metin"
     case .dosya: kaynak = "Dosya"
     case .baglanti: kaynak = "Web bağlantısı"
+    case .epub: kaynak = kitapErisimMetni
     }
     let bicim = DateFormatter()
     bicim.locale = Locale(identifier: "tr_TR")
@@ -100,6 +143,7 @@ func kaynakSatiri(_ metin: Metin, simdi: Date = Date(), takvim: Calendar = .curr
     bicim.timeZone = takvim.timeZone
     let ayniYil = takvim.component(.year, from: metin.eklenme) == takvim.component(.year, from: simdi)
     bicim.setLocalizedDateFormatFromTemplate(ayniYil ? "dMMM" : "dMMMy")
-    return "\(kaynak) · \(bicim.string(from: metin.eklenme)) · \(metin.sayfalar.count) sayfa"
+    let bolum = metin.bolumler.map { " · \($0.count) bölüm" } ?? ""
+    return "\(kaynak) · \(bicim.string(from: metin.eklenme))\(bolum) · \(metin.sayfalar.count) sayfa"
 }
 #endif

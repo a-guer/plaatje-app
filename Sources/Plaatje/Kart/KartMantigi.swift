@@ -3,52 +3,9 @@ import Foundation
 import PlaatjeCore
 
 // Kelime kartının saf mantığı (KartMantigiTests). Görünüm yalnız buradaki kararları çizer: resim
-// alanının hâli ve sakin Türkçe metinleri, yaka satırı, Lego tuğlaları, aile çiplerinin simgesi,
-// "Daha fazla" başlığı, aha satırındaki vurgular ve kart hataları.
-
-/// Bir notun yanındaki tek eylem.
-enum KartEylemi: Equatable, Sendable {
-    case ayarlariAc, yenidenDene
-
-    var metin: String {
-        switch self {
-        case .ayarlariAc: "Ayarlar'ı aç"
-        case .yenidenDene: "Yeniden dene"
-        }
-    }
-}
-
-/// Resim çizilemediğinde resim alanındaki sakin not (tasarım belgesindeki tablo).
-enum KartNotu: Equatable, Sendable {
-    case baglantiYok, anahtarHatali, yarin, cizilemedi
-
-    var metin: String {
-        switch self {
-        case .baglantiYok: "Bağlantı yok, gelince çizerim"
-        case .anahtarHatali: "Ayarlar'daki anahtarı kontrol et"
-        case .yarin: "Bugünlük çizim hakkı doldu, yarın çizerim"
-        case .cizilemedi: "Bu sefer çizemedim"
-        }
-    }
-
-    /// SF Symbol.
-    var simge: String {
-        switch self {
-        case .baglantiYok: "wifi.slash"
-        case .anahtarHatali: "key"
-        case .yarin: "moon.zzz"
-        case .cizilemedi: "scribble"
-        }
-    }
-
-    var eylem: KartEylemi? {
-        switch self {
-        case .anahtarHatali: .ayarlariAc
-        case .cizilemedi: .yenidenDene
-        case .baglantiYok, .yarin: nil
-        }
-    }
-}
+// alanının hâli ve sakin Türkçe metinleri, Lego tuğlaları, aile çiplerinin simgesi, "Daha fazla"
+// başlığı, aha satırındaki vurgular ve kart hataları. Köy satırı çekirdekte (`kartYeriSatiri`); sakin notlar
+// (`KartNotu`, `KartEylemi`) hikâye kareleriyle ortak olduğu için çekirdekte (R4-15).
 
 /// Kartın 280 pt resim alanında ne görünür.
 enum KartResmi: Equatable, Sendable {
@@ -96,10 +53,11 @@ enum KartHatasi: Equatable, Sendable {
         }
     }
 
-    /// Anlam satırının yerinde duran kısa başlık.
-    var baslik: String {
+    /// Anlam satırının yerinde duran kısa başlık. `ayarYok`: bağlantı hiç kurulmadıysa (adres ya da
+    /// anahtar yok) kurulumu ister; kurulduysa adresi denetletir (M1, Oku şeridiyle aynı ayrım).
+    func baslik(ayarlarTamam: Bool) -> String {
         switch self {
-        case .ayarYok: "Bağlantı henüz kurulmadı"
+        case .ayarYok: ayarlarTamam ? "Bağlantı ayarı tamam değil" : "Bağlantı henüz kurulmadı"
         case .anahtar: "Anahtar kabul edilmedi"
         case .baglanti: "Şu an bağlantı yok"
         case .yogun: "Sunucu şu an yoğun"
@@ -108,11 +66,12 @@ enum KartHatasi: Equatable, Sendable {
     }
 
     /// Aha satırının yerinde duran açıklama.
-    var metin: String {
+    func metin(ayarlarTamam: Bool) -> String {
         switch self {
-        case .ayarYok: "Anlamı ve resmi getirmek için Ayarlar'dan bağlantıyı kur"
+        case .ayarYok: ayarlarTamam ? "Ayarlar'daki sunucu adresini kontrol et"
+                                    : "Ayarlar'dan sunucu adresini ve anahtarı gir"
         case .anahtar: "Ayarlar'daki anahtarı kontrol et"
-        case .baglanti: "Bağlantı gelince yeniden dene, kelime burada bekler"
+        case .baglanti: "Bağlantı gelince kendiliğinden getiririm"
         case .yogun: "Biraz sonra yeniden dene"
         case .genel: "Bir daha denersen büyük ihtimalle gelir"
         }
@@ -120,7 +79,7 @@ enum KartHatasi: Equatable, Sendable {
 
     var simge: String {
         switch self {
-        case .ayarYok: "paintbrush.pointed"
+        case .ayarYok: "gearshape"
         case .anahtar: "key"
         case .baglanti: "wifi.slash"
         case .yogun: "hourglass"
@@ -215,20 +174,22 @@ enum KartMantigi {
     /// Tuğla tonlarının sayısı (Tema.Renk.kapak'taki altı pastel).
     static let tonSayisi = 6
 
-    /// İşlev sözcükleri ve özel adlar resim almaz (`KelimeServisi.ac` onlar için çizim istemez).
-    static func cizilir(_ tur: SozcukTuru?) -> Bool {
-        tur != .islev && tur != .ozelAd
+    /// Çekirdeğin tek kuralı (`SozcukTuru.cizilir`): işlev sözcüğü, özel ad ve sayı resim almaz
+    /// (`KelimeServisi.ac` onlar için çizim istemez); türü belli olmayan kayıt da (K14) tür belli
+    /// olana dek çizilmez. Tür henüz bilinmiyorsa (`nil`, kart isteği yok) çizilir sayılır.
+    static func cizilir(_ tur: SozcukTuru?, turBelli: Bool = true) -> Bool {
+        turBelli && (tur?.cizilir ?? true)
     }
 
     /// Kelimenin çizim işinin durumu ve diskteki son çizimden resim alanının hâli.
     static func resim(kart: KartIcerigi?, tur: SozcukTuru?, durum: CizimDurumu, guncel: String?,
-                      kartHatasi: Bool = false) -> KartResmi {
+                      kartHatasi: Bool = false, turBelli: Bool = true) -> KartResmi {
         switch durum {
         case .hazir(let yol):
             return .resim(yol, not: nil)
         case .sirada, .ciziliyor:
             return .ciziliyor
-        case .baglantiYok, .anahtarHatali, .yarin, .cizilemedi:
+        case .baglantiYok, .anahtarHatali, .ayarHatali, .yogun, .yarin, .cizilemedi:
             let not = notu(durum)!
             if let guncel { return .resim(guncel, not: not) }
             return .not(not)
@@ -236,7 +197,8 @@ enum KartMantigi {
             if let guncel { return .resim(guncel, not: nil) }
             guard let _ = kart else { return kartHatasi ? .resimsiz : .iskelet }
             // Kart geldi, kelimenin çizimi sıraya giriyor (durum birazdan gelir).
-            return cizilir(tur) ? .ciziliyor : .resimsiz
+            guard cizilir(tur) else { return .resimsiz }
+            return turBelli ? .ciziliyor : .not(.turBekleniyor)
         }
     }
 
@@ -244,6 +206,8 @@ enum KartMantigi {
         switch durum {
         case .baglantiYok: .baglantiYok
         case .anahtarHatali: .anahtarHatali
+        case .ayarHatali: .ayarHatali
+        case .yogun: .yogun
         case .yarin: .yarin
         case .cizilemedi: .cizilemedi
         default: nil
@@ -251,25 +215,29 @@ enum KartMantigi {
     }
 
     /// "Resmi yeniden çiz" görünür mü (kart var, sözcük çizilir).
+    /// Türü belli olmayan kayıtta düğme görünür ama kapalıdır (`yenidenCizEngeli`).
     static func yenidenCizGorunur(kart: KartIcerigi?, tur: SozcukTuru?) -> Bool {
         kart != nil && cizilir(tur)
     }
 
-    /// "Resmi yeniden çiz" basılabilir mi: çizim sürerken (sırada / çiziliyor) kapalı.
-    static func yenidenCizilebilir(kart: KartIcerigi?, tur: SozcukTuru?, durum: CizimDurumu) -> Bool {
-        guard yenidenCizGorunur(kart: kart, tur: tur) else { return false }
-        switch durum {
-        case .sirada, .ciziliyor: return false
-        default: return true
-        }
+    /// "Resmi yeniden çiz" basılabilir mi: çizim sürerken ya da kuyruk bir engeli beklerken kapalı.
+    static func yenidenCizilebilir(kart: KartIcerigi?, tur: SozcukTuru?, durum: CizimDurumu,
+                                   turBelli: Bool = true) -> Bool {
+        yenidenCizGorunur(kart: kart, tur: tur) && yenidenCizEngeli(durum, turBelli: turBelli) == nil
     }
 
-    /// Plan 2'deki köye kadar yalnız yaka adı: artikelli isimlerde "de/het yakasında" ve SF Symbol.
-    static func yaka(_ artikel: Artikel?) -> (metin: String, simge: String)? {
-        switch artikel {
-        case .de: ("de yakasında", "house")
-        case .het: ("het yakasında", "building.2")
-        case nil: nil
+    /// Düğme kapalıysa nedeni (ipucu ve düğmenin yanındaki kısa not); açıksa nil. Kuyruk bu durumlarda
+    /// yeni çizim istemez, düğme sessizce boşa basılmasın.
+    static func yenidenCizEngeli(_ durum: CizimDurumu, turBelli: Bool = true) -> String? {
+        if !turBelli { return "Tür belli olunca çizebilirim" }
+        return switch durum {
+        case .sirada, .ciziliyor: "Resim çiziliyor"
+        case .baglantiYok: "Bağlantı gelince çizerim"
+        case .yogun: "Sunucu yoğun, biraz sonra çizerim"
+        case .anahtarHatali: "Önce Ayarlar'daki anahtarı düzelt"
+        case .ayarHatali: "Önce Ayarlar'daki adresi düzelt"
+        case .yarin: "Bugünlük çizim hakkı doldu"
+        case .yok, .hazir, .cizilemedi: nil
         }
     }
 
@@ -357,5 +325,11 @@ enum KartMantigi {
     // MARK: Erişilebilirlik
 
     static func resimEtiketi(_ kelime: String) -> String { "\(kelime) resmi" }
+
+    /// Kartın ses düğmesinin okuduğu metin: isimde artikeliyle ("het ziekenhuis"), diğerlerinde lemma.
+    static func sesliMetin(lemma: String, tur: SozcukTuru?, artikel: Artikel?) -> String {
+        guard tur == .isim, let artikel else { return lemma }
+        return "\(artikel.rawValue) \(lemma)"
+    }
 }
 #endif

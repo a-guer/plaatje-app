@@ -78,6 +78,58 @@ import Testing
         #expect(i.kullanici == #"Kelime: "ziekenhuis" (anlamı: hastane)"#)
     }
 
+    @Test func kareTarziParmakIzi() {
+        // ciz-deneme.py'deki PANEL (STYLE'dan ast ile okunup betiğin iki replace'i uygulanarak).
+        #expect(CizimTarzi.kare.utf8.count == 1310)
+        #expect(fnv1a(CizimTarzi.kare) == 0xe8b3c5ee42c9bc2e)
+        #expect(CizimTarzi.kare.contains(#"viewBox="0 0 512 384""#))
+        #expect(!CizimTarzi.kare.contains(#"viewBox="0 0 512 512""#))
+        #expect(!CizimTarzi.kare.contains("Zeminde yumuşak"))
+        #expect(CizimTarzi.kare.contains("Ana karakter Ayşe"))
+        #expect(CizimTarzi.kare.hasSuffix("<svg ...>...</svg>"))
+    }
+
+    @Test func kareIstegi() {
+        let sahneler = ["Ayşe bisiklete biniyor.", "Yağmur başlıyor.", "Ayşe yağmurluğunu giyiyor.", "Ayşe ıslak ama gülüyor."]
+        let i = CizimIstemi.kareIstegi(sahneler: sahneler, no: 2)
+        #expect(i.model == "claude-opus-5-5")
+        #expect(i.maxTokens == 16000)
+        #expect(i.efor == "medium")
+        #expect(i.dusunme == false)
+        #expect(i.jsonSema == nil)
+        #expect(i.system == CizimTarzi.kare)
+        #expect(i.kullanici == """
+            Kare: Yağmur başlıyor.
+
+            Hikâyenin dört karesi (yalnız süreklilik için; yalnız yukarıdaki kareyi çiz):
+            1. Ayşe bisiklete biniyor.
+            2. Yağmur başlıyor.
+            3. Ayşe yağmurluğunu giyiyor.
+            4. Ayşe ıslak ama gülüyor.
+            """)
+    }
+
+    @Test func kareOrani() throws {
+        let oran = try #require(CizimIstemi.viewBoxOrani(#"<svg viewBox="0 0 512 384">"#))
+        #expect(abs(oran - 512.0 / 384.0) < 0.0001)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg viewBox="0,0,512,384">"#) == oran)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg xmlns="http://www.w3.org/2000/svg" viewBox=' 0  0 512 384 '><g/></svg>"#) == oran)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg width="10"><g/></svg>"#) == nil)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg viewBox="0 0 512 0">"#) == nil)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg viewBox="0 0 512">"#) == nil)
+        #expect(CizimIstemi.viewBoxOrani(#"<svg viewBox="0 0 a 384">"#) == nil)
+        // Yalnız kök öğe sayılır.
+        #expect(CizimIstemi.viewBoxOrani(#"<svg><svg viewBox="0 0 512 384"/></svg>"#) == nil)
+
+        let ust = "TEKNIK: nesne\nSAHNE: s\nKOPRU: yok\n"
+        #expect(throws: YZHatasi.bicim) {
+            try CizimIstemi.kareAyristir(ust + #"<svg viewBox="0 0 512 512"><rect width="1" height="1"/></svg>"#)
+        }
+        let c = try CizimIstemi.kareAyristir(ust + #"<svg viewBox="0 0 512 384"><rect width="1" height="1"/></svg>"#)
+        #expect(c.svg.contains("<rect"))
+        #expect(c.sahne == "s")
+    }
+
     @Test func parcaIstegi() {
         let i = CizimIstemi.parcaIstegi(anahtar: "ziek", anlam: "hasta")
         #expect(i.model == "claude-opus-5-5")

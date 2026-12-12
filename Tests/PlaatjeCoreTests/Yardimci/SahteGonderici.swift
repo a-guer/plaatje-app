@@ -12,6 +12,7 @@ final class SahteGonderici: MesajGonderici, @unchecked Sendable {
     private var _cagri = 0
     private var _simdi = 0
     private var _enCok = 0
+    private var _istekler: [MesajIstegi] = []
 
     /// `yanitlar` sırayla tüketilir; bitince `varsayilan` döner.
     init(_ yanitlar: [Result<String, Error>] = [],
@@ -26,6 +27,8 @@ final class SahteGonderici: MesajGonderici, @unchecked Sendable {
 
     var cagri: Int { kilit.withLock { _cagri } }
     var enCokEsZamanli: Int { kilit.withLock { _enCok } }
+    /// Gelen istekler, sırayla.
+    var istekler: [MesajIstegi] { kilit.withLock { _istekler } }
 
     func yanitlariDegistir(_ y: [Result<String, Error>], varsayilan v: Result<String, Error>? = nil) {
         kilit.withLock { yanitlar = y; if let v { varsayilan = v } }
@@ -34,6 +37,7 @@ final class SahteGonderici: MesajGonderici, @unchecked Sendable {
     func gonder(_ istek: MesajIstegi) async throws -> MesajYaniti {
         let (gec, r): (Duration, Result<String, Error>) = kilit.withLock {
             _cagri += 1
+            _istekler.append(istek)
             _simdi += 1
             _enCok = max(_enCok, _simdi)
             return (gecikme, yanitlar.isEmpty ? varsayilan : yanitlar.removeFirst())

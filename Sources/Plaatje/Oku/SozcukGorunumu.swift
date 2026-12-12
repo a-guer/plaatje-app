@@ -10,9 +10,20 @@ struct BaloncukCapasi: PreferenceKey {
     }
 }
 
+/// Sesli okunan sözcüğün sınırları (Oku ekranı otomatik kaydırmayı buna göre yapar) ve kaydırma hedefi.
+struct OkunanCapasi: PreferenceKey {
+    /// Okunan sözcüğün arkasındaki işaretin kimliği (`ScrollViewReader.scrollTo`). Resimlerin `Int`
+    /// kimlikleriyle karışmasın diye ayrı bir dize.
+    static let kimlik = "okunan-sozcuk"
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
 /// Metindeki bir sözcük. Çözülmüş sözcük bir düğmedir: tıklayınca kartı açılır, fareyle üstüne
 /// gelince yumuşak bir vurgu ve el imleci görünür; resimli sözcükte 0,6 sn beklenince cam baloncuk
-/// açılır (baloncuğu Oku ekranı çizer).
+/// açılır (baloncuğu Oku ekranı çizer). Sağ tık menüsü "Cümleyi çevir" ve "Buradan dinle" der.
 ///
 /// Resim bu görünümün parçası değildir (`SozcukResmi`, düzen yerleştirir): sözcük ve satır resim
 /// gelmeden önce de sonra da aynı yerdedir.
@@ -24,19 +35,48 @@ struct SozcukGorunumu: View {
     /// Fare sözcükte ya da resminde (sayfanın durumu).
     let etkin: Bool
     let baloncukAcik: Bool
+    /// Sesli okunan sözcük: arkasında de renginde yumuşak vurgu.
+    let okunuyor: Bool
     /// Fare olayları buraya gider; durum sayfadan gelir.
     let fare: OkumaFaresi
     let tikla: () -> Void
+    /// Çeviri baloncuğu bu sözcüğe çapalı.
+    var ceviriCapasi = false
+    /// Sözcük açık çevirinin cümlesinde: cümle vurgusu (sayfa tek katmanda çizer) bu sözcüğü kapsar.
+    var cumlede = false
+    /// Sağ tık menüsü; nil: menü yok (kart açık).
+    var menu: SozcukMenusu? = nil
 
     static func resimBoyutu(_ parca: OkumaParcasi, _ olcu: OkumaOlculeri) -> CGFloat? {
         parca.resim == nil ? nil : olcu.resim(parca.resimBoyutu ?? 44)
     }
 
     var body: some View {
-        if parca.anahtar == nil {
-            yazi.accessibilityLabel(Text(etiket))
-        } else {
-            dugme
+        // Çözüm gelmeden de her sözcük tıklanır (kart yüzey biçiminden açılır).
+        Group {
+            if parca.kartAnahtari == nil {
+                yazi.accessibilityLabel(Text(etiket))
+            } else {
+                dugme
+            }
+        }
+        .background { OkunanVurgusu(gorunur: okunuyor) }
+        .anchorPreference(key: OkunanCapasi.self, value: .bounds) { okunuyor ? $0 : nil }
+        .anchorPreference(key: CeviriCapasi.self, value: .bounds) { ceviriCapasi ? $0 : nil }
+        .anchorPreference(key: CumleVurgusuCapalari.self, value: .bounds) { cumlede ? [$0] : [] }
+        // Menü yalnız sözcükte; boş içerik menüyü kapatır.
+        .contextMenu {
+            if let menu, parca.kelimeMi {
+                Button(action: menu.cevir) { Label("Cümleyi çevir", systemImage: "translate") }
+                Button(action: menu.dinle) { Label("Buradan dinle", systemImage: "speaker.wave.2") }
+            }
+        }
+        // VoiceOver: aynı iki eylem sözcüğün eylemleri arasında.
+        .accessibilityActions {
+            if let menu, parca.kelimeMi {
+                Button("Cümleyi çevir", action: menu.cevir)
+                Button("Buradan dinle", action: menu.dinle)
+            }
         }
     }
 
@@ -83,12 +123,39 @@ struct SozcukGorunumu: View {
     }
 }
 
+/// Sesli okunan sözcüğün vurgusu: de renginde %14 (koyuda %24) dolgu, 6 pt köşe, yatayda 3 pt taşar
+/// (fare vurgusuyla aynı kutu). Yay ile gelir ve gider (`response 0.18`); "Hareketi azalt"ta animasyonsuz.
+/// Okunan sözcükte kaydırma hedefi işaretini de taşır. Hikâye altyazısı da aynı vurguyu kullanır.
+struct OkunanVurgusu: View {
+    let gorunur: Bool
+    @Environment(\.colorScheme) private var renkDuzeni
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(Tema.Renk.de.opacity(renkDuzeni == .dark ? 0.24 : 0.14))
+            .padding(.horizontal, -3)
+            .padding(.top, -OkumaOlculeri.vurguUstPayi)
+            .padding(.bottom, -1)
+            .opacity(gorunur ? 1 : 0)
+            .animation(hareketiAzalt ? nil : Animation.spring(response: 0.18), value: gorunur)
+            .overlay {
+                if gorunur { Color.clear.id(OkunanCapasi.kimlik) }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Sözcüğün üstündeki yuvarlak resim. `AkisDuzeni` yerleştirir ve boyutunu önerir (çakışmada
 /// küçülebilir; sıfır önerilirse gizlidir). Tıklama ve fare sözcükle aynıdır; tek tıklama hedefi.
+/// Saydamlık kelimenin durumundan (`resimSaydamligi`, K2: oturan kelimede 0,55); değişim yay ile,
+/// "Hareketi azalt"ta solma.
 struct SozcukResmi: View {
     let parca: OkumaParcasi
     let fare: OkumaFaresi
     let tikla: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var hareketiAzalt
 
     var body: some View {
         GeometryReader { g in
@@ -104,6 +171,8 @@ struct SozcukResmi: View {
                     .pointerStyle(.link)
             }
         }
+        .opacity(parca.resimSaydamligi)
+        .animation(Tema.Hareket.uygun(hareketiAzalt), value: parca.resimSaydamligi)
         .accessibilityHidden(true)
     }
 }
@@ -128,8 +197,8 @@ private struct SozcukDugmesi: ButtonStyle {
     }
 }
 
-/// Ayrık parçacığın altındaki noktalı çizgi: dikdörtgenin ortasından geçen yatay çizgi.
-private struct NoktaliCizgi: Shape {
+/// Ayrık parçacığın altındaki noktalı çizgi: dikdörtgenin ortasından geçen yatay çizgi (Oku ve Hikâye altyazısı).
+struct NoktaliCizgi: Shape {
     func path(in rect: CGRect) -> Path {
         var p = Path()
         p.move(to: CGPoint(x: rect.minX + 1, y: rect.midY))

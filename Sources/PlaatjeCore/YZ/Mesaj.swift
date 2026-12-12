@@ -41,9 +41,12 @@ public struct MesajIstegi: Encodable, Sendable {
     public var dusunme: Bool
     public var efor: String
     public var jsonSema: JSONDegeri?
+    /// İstemcinin bu çağrı için uyguladığı duvar saati sınırı (gövdeye yazılmaz). nil: taşıyıcının
+    /// kendi (uzun) sınırı.
+    public var zamanAsimi: Duration?
 
     public init(model: String, maxTokens: Int, system: String, kullanici: String,
-                dusunme: Bool, efor: String, jsonSema: JSONDegeri?) {
+                dusunme: Bool, efor: String, jsonSema: JSONDegeri?, zamanAsimi: Duration? = nil) {
         self.model = model
         self.maxTokens = maxTokens
         self.system = system
@@ -51,6 +54,7 @@ public struct MesajIstegi: Encodable, Sendable {
         self.dusunme = dusunme
         self.efor = efor
         self.jsonSema = jsonSema
+        self.zamanAsimi = zamanAsimi
     }
 
     private enum Anahtar: String, CodingKey {

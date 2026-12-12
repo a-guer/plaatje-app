@@ -184,8 +184,9 @@ struct CizimOlcumu: Sendable {
 final class SVGRasterlestirici {
     static let ortak = SVGRasterlestirici()
 
-    /// Planın boyutları (pt): sözcük üstü, kapak, baloncuk, kart; 72 kapağın ortadaki resmi (tuval).
-    static let boyutlar: [CGFloat] = [20, 30, 44, 64, 72, 150, 280]
+    /// Planın boyutları (pt): sözcük üstü, kapak, baloncuk, kart; 72 kapağın ortadaki resmi (tuval); 340 Hikâye
+    /// karesinin kare bitmap'i (4:3 çerçeveye doldurularak kırpılır).
+    static let boyutlar: [CGFloat] = [20, 30, 44, 64, 72, 150, 280, 340]
     /// Bir turda alınan en çok iş (bir WebKit tabakası da en çok bu kadar hücre).
     static let turBoyu = 16
     /// Tek bir yerel SVG çözümünün en uzun süresi (ms).

@@ -1,7 +1,8 @@
 import Foundation
 
 /// `--ornek` için örnek kitaplık: tuvaldeki altı metin ("Een natte maandag" başta), resimsiz bir
-/// metin, sayfa çözümleri, kartlı kelime kayıtları ve `docs/tasarim/ornek-svg/` çizimleri.
+/// metin, üç bölümlü bir e-kitap ("Ayşes week"), sayfa çözümleri, kartlı kelime kayıtları ve
+/// `docs/tasarim/ornek-svg/` çizimleri.
 /// Ağ kullanılmaz: çözümler aşağıdaki sözlükten kurulur, çizimler verilen klasörden kopyalanır.
 public enum OrnekVeri {
     public enum Hata: Error, Equatable, Sendable {
@@ -11,6 +12,8 @@ public enum OrnekVeri {
         case ayrikYok(String)
         /// Çizim klasöründe olmayan SVG (uzantısız ad).
         case svgYok(String)
+        /// Kurulumun beklediği örnek metin depoda yok (başlığıyla).
+        case metinYok(String)
     }
 
     /// Sözlük girdisi: bir yüzey biçiminin lemması, türü ve (isimse) artikeli.
@@ -43,6 +46,8 @@ public enum OrnekVeri {
         public let sayfalar: [String]
         /// Sayfa başına ayrılabilen fiiller.
         public let ayrik: [[Ayrik]]
+        /// E-kitabın bölümleri (`Metin.bolumler`); bölümsüz metinlerde nil.
+        public var bolumler: [MetinBolumu]? = nil
     }
 
     public struct OrnekKelime: Sendable {
@@ -112,7 +117,8 @@ public enum OrnekVeri {
 
         for m in metinler {
             try await depo.kaydet(Metin(id: m.id, baslik: m.baslik, kaynak: m.kaynak, sayfalar: m.sayfalar,
-                                        eklenme: simdi.addingTimeInterval(-m.once), sonSayfa: 0))
+                                        eklenme: simdi.addingTimeInterval(-m.once), sonSayfa: 0,
+                                        bolumler: m.bolumler))
             for s in m.sayfalar.indices {
                 try await depo.cozumKaydet(try JSONEncoder().encode(try cozum(m, sayfa: s)), metin: m.id, sayfa: s)
             }
@@ -125,7 +131,177 @@ public enum OrnekVeri {
             try await depo.kaydet(KelimeKaydi(
                 id: KelimeAnahtari(lemma: k.lemma, anlamNo: 1), tur: k.tur, kart: k.kart,
                 cizimler: [CizimKaydi(dosya: yol, teknik: "ornek", sahne: "ornek", tarih: simdi)],
-                eklenme: simdi))
+                eklenme: simdi, turBelli: true))
+        }
+    }
+
+    // MARK: Öğrenme örneği (Görev 10)
+
+    /// Bu akşam sönük (sırası gelmiş, bu akşamın seçimi): tuvaldeki yürüyüş listesi.
+    static let sonukler = ["raam", "tafel", "potlood", "kat", "brood", "bord"]
+    static let tanidiklar = ["fiets", "regenjas", "leraar"]
+    static let oturanlar = ["krijt", "brug"]
+    static let bilinenler = ["huis", "boek"]
+
+    /// `kur`'dan sonra: `ogrenme.json`, `tarama.json` (tahmin 3200, eşik 2000) ve `aksam.json`'u yazar.
+    /// Her örnek kelimenin kaydı var; durumlar FSRS'in zamanında `iyi` çizelgesiyle kurulur (K2):
+    /// sönükler iki gün önce ilk kez bakılmış ve sırası gelmiş, tanıdıklar 4 gün, oturanlar 27 gün,
+    /// bilinenler 71 gün önce başlamış; diğerleri bugün ilk kez bakılmış (yeni).
+    public static func ogrenmeKur(depo: Depo, simdi: Date = Date(), takvim: Calendar = .current) async throws {
+        let gun: TimeInterval = 86_400
+        // `bas` gün önce ilk bakış; `gunler` ilk bakıştan sonraki zamanında `iyi`ler (K2'deki çizelge:
+        // 1, 3, 9, 26, 70. gün).
+        func kayit(_ lemma: String, bas: Int, gunler: [Int] = []) -> OgrenmeKaydi {
+            func tarih(_ g: Int) -> Date { simdi.addingTimeInterval(-Double(bas - g) * gun) }
+            var k = OgrenmeKaydi(anahtar: KelimeAnahtari(lemma: lemma, anlamNo: 1))
+            var fsrs = Zamanlayici.ilk(.unuttu, simdi: tarih(0), takvim: takvim)
+            k.tekrarEkle(Tekrar(tarih: tarih(0), not: .unuttu, kaynak: .ilkBakis))
+            for g in gunler {
+                fsrs = Zamanlayici.sonraki(fsrs, not: .iyi, simdi: tarih(g), takvim: takvim)
+                k.ardisikBasari += 1
+                k.tekrarEkle(Tekrar(tarih: tarih(g), not: .iyi, kaynak: .gecti))
+            }
+            k.fsrs = fsrs
+            return k
+        }
+        var kayitlar: [OgrenmeKaydi] = []
+        for k in kelimeler {
+            let l = k.lemma
+            if sonukler.contains(l) { kayitlar.append(kayit(l, bas: 2)) }
+            else if tanidiklar.contains(l) { kayitlar.append(kayit(l, bas: 4, gunler: [1, 3])) }
+            else if oturanlar.contains(l) { kayitlar.append(kayit(l, bas: 27, gunler: [1, 3, 9, 26])) }
+            else if bilinenler.contains(l) { kayitlar.append(kayit(l, bas: 71, gunler: [1, 3, 9, 26, 70])) }
+            else { kayitlar.append(kayit(l, bas: 0)) }
+        }
+        kayitlar.sort { $0.anahtar.description < $1.anahtar.description }
+        let kodlayici = Depo.kodlayici()
+        // R2-19 sırası: önce geçmiş, sonra özetler.
+        try await depo.dosyaKaydet(try kodlayici.encode(OgrenmeDosyasi(kayitlar: kayitlar)), .ogrenme)
+        try await depo.dosyaKaydet(try kodlayici.encode(
+            TaramaSonucu(tarih: simdi, tahmin: 3200, esik: 2000, bilinenler: [], atlandi: false)), .tarama)
+        try await depo.dosyaKaydet(try kodlayici.encode(AksamOzeti(
+            gun: Zamanlayici.gun(simdi, takvim: takvim),
+            secilenler: sonukler.map { KelimeAnahtari(lemma: $0, anlamNo: 1) }, yakilanlar: [])), .aksam)
+    }
+
+    // MARK: Okuma araçları örneği (Plan 3)
+
+    /// Kolay sürümüyle gelen örnek metin: "Hoofdstuk 3 · Lineaire formules" (Kitaplık'ta "Asıl / Kolay"
+    /// seçimi, Oku'da kolay metin).
+    public static let kolayMetinKimligi = kimlik(2)
+
+    /// `kolayMetinKimligi` metninin 0. sayfasının elle yazılmış kolay sürümü (K4): başlık paragrafı aynen,
+    /// paragraf düzeni aynı, gövde okurun bildiği sık kelimelerle sade. Anlam için şart olan "vergelijking"
+    /// ve "weegschaal" kalır.
+    static let kolaySayfasi = """
+        Hoofdstuk 3 · Lineaire formules
+
+        Een vergelijking is net als een weegschaal. Links en rechts zijn even zwaar.
+
+        Pak een stuk krijt en schrijf de vergelijking op het bord. Doe links en rechts hetzelfde. Dan blijven de twee kanten gelijk.
+
+        Zo vind je stap voor stap het antwoord.
+        """
+
+    /// Örnek kitaplığın önbellekteki cümle çevirisi (K6): ilk metnin "regenjas" cümlesi. "Cümleyi çevir"
+    /// örnek kitaplıkta ağsız bununla çalışır; ekran görüntüsünün hazır baloncuğu da bunu gösterir.
+    public static let ceviriOrnegiCumle = "Het regent hard, maar haar gele regenjas houdt haar droog."
+    public static let ceviriOrnegi = "Yağmur şiddetli yağıyor ama sarı yağmurluğu onu kuru tutuyor."
+
+    /// `kur` ve `ogrenmeKur`'dan sonra: örnek ders kitabı sayfasının kolay sürümünü (çözümüyle) önbelleğe
+    /// yazar ve metni kolay sürümde açılacak biçimde kaydeder; örnek cümle çevirisini `ceviriler.json`'a
+    /// yazar. Ağ kullanılmaz.
+    public static func okumaAraclariKur(depo: Depo, simdi: Date = Date()) async throws {
+        guard var metin = await depo.metinler().first(where: { $0.id == kolayMetinKimligi }),
+              let asil = metin.sayfalar.first else {
+            throw Hata.metinYok("Hoofdstuk 3 · Lineaire formules")
+        }
+        let kolay = KolaySayfa(asilOzet: ozetMetni(kararliOzet(asil)), istemSurumu: KolayIstemi.surum,
+                               metin: kolaySayfasi, cozum: try cozum(kolaySayfasi, sozluk: genelSozluk),
+                               ayni: false, tarih: simdi)
+        try await depo.kolayKaydet(try Depo.kodlayici().encode(kolay), metin: metin.id, sayfa: 0)
+        metin.kolayGorunum = true
+        try await depo.kaydet(metin)
+        try await CeviriDefteri(depo: depo, gonderici: { nil }, saat: { simdi })
+            .ekle(cumle: ceviriOrnegiCumle, ceviri: ceviriOrnegi)
+    }
+
+    // MARK: Örnek hikâye (Plan 4)
+
+    /// Tuvaldeki hikâye ("Ayşe en de vergelijking"): kareleri `panel1…4.svg`, kelimeleri örnek kelimelerden.
+    /// `gun`, `olusturma` ve `altyaziCozumu` `hikayeKur`'da verilir; burada yer tutucudur.
+    public static let ornekHikaye = Hikaye(
+        id: kimlik(90), gun: "", olusturma: Date(timeIntervalSince1970: 0),
+        baslik: "Ayşe en de vergelijking", baslikTr: "Ayşe ve denklem",
+        kareler: [
+            HikayeKaresi(nl: "Het regent. Ayşe fietst in haar gele regenjas naar school.",
+                         tr: "Yağmur yağıyor. Ayşe sarı yağmurluğuyla bisikletle okula gidiyor.",
+                         sahne: "Yağmurda sarı yağmurluklu Ayşe bisikletle okula gidiyor."),
+            HikayeKaresi(nl: "Op het bord staat een vergelijking. „Wie durft?” vraagt de leraar.",
+                         tr: "Tahtada bir denklem var. “Kim cesaret eder?” diye soruyor öğretmen.",
+                         sahne: "Sınıfta tahtada terazi biçiminde bir denklem; öğretmen gösteriyor, Ayşe parmak kaldırıyor."),
+            HikayeKaresi(nl: "Ayşe pakt het krijt. De kat denkt: is zij een genie?",
+                         tr: "Ayşe tebeşiri alıyor. Kedi düşünüyor: Bu kız bir dahi mi?",
+                         sahne: "Ayşe tahtada tebeşirle çözüyor, kedi şaşkın bakıyor."),
+            HikayeKaresi(nl: "Opgelost! Na school belt Ayşe haar moeder op.",
+                         tr: "Çözüldü! Okuldan sonra Ayşe annesini arıyor.",
+                         sahne: "Ayşe okul bahçesinde telefonla annesini arıyor ve sevinçle zıplıyor."),
+        ],
+        kelimeler: ["fietsen", "regenjas", "bord", "vergelijking", "durven", "leraar", "krijt", "kat", "oplossen",
+                    "opbellen"].map { KelimeAnahtari(lemma: $0, anlamNo: 1) },
+        pencere: HikayeKurali.yakinGun)
+
+    /// `kur`'dan sonra: örnek hikâyenin dört karesini (`panel1…4.svg`) `hikayeKaresiYolu`'na, hikâyeyi
+    /// (altyazı çözümü sözlükten, bugünün günüyle) `hikaye.json`'a yazar. Okunmamıştır: kenar çubuğunda
+    /// nokta görünür. Eksik kare `Hata.svgYok` fırlatır (bir şey yazılmadan önce denetlenir). Ağ kullanılmaz.
+    public static func hikayeKur(depo: Depo, svgKlasoru: URL, simdi: Date = Date(),
+                                 takvim: Calendar = .current) async throws {
+        let kareler = try (1...HikayeKurali.kareSayisi).map { no -> String in
+            let ad = "panel\(no)"
+            guard let veri = try? Data(contentsOf: svgKlasoru.appendingPathComponent("\(ad).svg")),
+                  let metin = String(data: veri, encoding: .utf8) else { throw Hata.svgYok(ad) }
+            return metin
+        }
+        var h = ornekHikaye
+        h.altyaziCozumu = try cozum(altyaziMetni(h), sozluk: genelSozluk,
+                                    ayrik: [Ayrik(fiil: "belt", parcacik: "op", lemma: "opbellen")])
+        h.gun = Zamanlayici.gun(simdi, takvim: takvim)
+        h.olusturma = simdi
+        for (i, svg) in kareler.enumerated() {
+            _ = try await depo.svgYaz(svg, ad: "kare-\(i + 1)", klasor: hikayeKlasoru(h.id))
+        }
+        try await depo.dosyaKaydet(try Depo.kodlayici().encode(HikayeDosyasi(gecerli: h)), .hikaye)
+    }
+
+    // MARK: Kalabalık köy (Görev 11)
+
+    /// Kalabalık kelimelerin sıklık listesindeki başlangıç sırası.
+    static let kalabalikBaslangici = 3001
+    /// Sırayla yerleştirilen türler: de yakası, het yakası, kanal, pazar.
+    private static let kalabalikTurleri: [(SozcukTuru, Artikel?)] = [(.isim, .de), (.isim, .het), (.fiil, nil), (.sifat, nil)]
+
+    /// `--ornek-kalabalik <n>` (yalnız ekran görüntüsü): `kur`'dan sonra listenin 3001. sırasından
+    /// başlayan `sayi` kelimeyi sırayla de isim / het isim / fiil / sıfat olarak ekler (kart anlamı
+    /// "örnek", türü belli). Çizimler depodaki örnek çizimlerden sırayla paylaşılır; `eklenme` dakika
+    /// arayla geriye gider (örnek köy önde kalır). Depoda zaten olan lemma atlanır.
+    public static func kalabalikKur(depo: Depo, siklik: SiklikListesi, sayi: Int, simdi: Date = Date()) async throws {
+        let olan = await depo.kelimeler()
+        let cizimler = Array(Set(olan.values.compactMap { $0.guncelCizim?.dosya })).sorted()
+        guard !cizimler.isEmpty else { throw Hata.svgYok("örnek çizimler") }
+        var n = 0
+        var sira = kalabalikBaslangici
+        while n < sayi, let lemma = siklik.kelime(sira: sira) {
+            sira += 1
+            let anahtar = KelimeAnahtari(lemma: lemma, anlamNo: 1)
+            guard olan[anahtar] == nil else { continue }
+            let (tur, artikel) = kalabalikTurleri[n % kalabalikTurleri.count]
+            let tarih = simdi.addingTimeInterval(-Double(n + 1) * 60)
+            try await depo.kaydet(KelimeKaydi(
+                id: anahtar, tur: tur, kart: KartIcerigi(anlam: "örnek", aha: "", artikel: artikel),
+                cizimler: [CizimKaydi(dosya: cizimler[n % cizimler.count], teknik: "ornek", sahne: "ornek",
+                                      tarih: tarih)],
+                eklenme: tarih, turBelli: true))
+            n += 1
         }
     }
 
@@ -137,20 +313,13 @@ public enum OrnekVeri {
 
     private static let gun: TimeInterval = 86_400
 
-    /// En yeni önce (Kitaplık sırası). İlk altısı tuvaldeki kitaplık; sonuncusu çözümlü ama resimsiz.
+    /// Örnek e-kitap (Plan 4): "Ayşes week", üç bölüm (`oku-kitap*` çekimleri).
+    public static let kitapKimligi = kimlik(8)
+
+    /// En yeni önce (Kitaplık sırası). İlk altısı tuvaldeki kitaplık; yedincisi çözümlü ama resimsiz; sonuncusu
+    /// örnek e-kitap (en eski: `oku` çekimlerinin açtığı ilk metin değişmez).
     public static let metinler: [OrnekMetin] = [
-        OrnekMetin(
-            id: kimlik(1), baslik: "Een natte maandag", kaynak: .yapistirma, once: 600,
-            sayfalar: [
-                "Een natte maandag\n\nOp maandagochtend fietst Ayşe naar school. Het regent hard, maar haar gele regenjas houdt haar droog.\n\nIn de klas staat een vergelijking op het bord. De leraar houdt een stuk krijt omhoog. „Wie durft?” vraagt hij.\n\nAyşe staat op, pakt het krijt en lost de vergelijking in drie stappen op. De kat van de school kijkt verbaasd toe.\n\nNa de les belt ze haar moeder op. „Ik heb hem opgelost!” roept ze.",
-                "Thuis zet haar moeder brood en thee op de tafel. Ayşe pakt een potlood en een boek, want morgen is er weer een toets.\n\nMaar ’s avonds voelt ze zich een beetje ziek. Ze kijkt door het raam naar de regen en denkt aan de kat van school.",
-            ],
-            ayrik: [[
-                Ayrik(fiil: "staat", kacinci: 2, parcacik: "op", lemma: "opstaan"),
-                Ayrik(fiil: "lost", parcacik: "op", lemma: "oplossen"),
-                Ayrik(fiil: "kijkt", parcacik: "toe", lemma: "toekijken"),
-                Ayrik(fiil: "belt", parcacik: "op", lemma: "opbellen"),
-            ], []]),
+        natteMaandag,
         OrnekMetin(
             id: kimlik(2), baslik: "Hoofdstuk 3 · Lineaire formules", kaynak: .dosya, once: gun,
             sayfalar: [
@@ -181,13 +350,37 @@ public enum OrnekVeri {
                 "Recept: Hollandse pannenkoeken\n\nPannenkoeken zijn een feestelijk ontbijt, maar ook lekker als avondeten. Leg eerst alles op de tafel.\n\nMeng de bloem met de melk en twee eieren tot een glad beslag. Laat het beslag tien minuten rusten.\n\nBak de pannenkoeken in een hete pan met een beetje boter. Eet ze met stroop, suiker of een snee brood erbij.",
             ],
             ayrik: []),
-        OrnekMetin(
-            id: kimlik(7), baslik: "Weerbericht voor het weekend", kaynak: .yapistirma, once: 400 * gun,
-            sayfalar: [
-                "Weerbericht voor het weekend\n\nZaterdag blijft het grijs en koud, met af en toe een bui. Zondag schijnt de zon en wordt het iets warmer. Neem voor de zekerheid toch een paraplu mee.",
-            ],
-            ayrik: [[Ayrik(fiil: "neem", parcacik: "mee", lemma: "meenemen")]]),
+        weerbericht,
+        ornekKitap,
     ]
+
+    private static let natteMaandag = OrnekMetin(
+        id: kimlik(1), baslik: "Een natte maandag", kaynak: .yapistirma, once: 600,
+        sayfalar: [
+            "Een natte maandag\n\nOp maandagochtend fietst Ayşe naar school. Het regent hard, maar haar gele regenjas houdt haar droog.\n\nIn de klas staat een vergelijking op het bord. De leraar houdt een stuk krijt omhoog. „Wie durft?” vraagt hij.\n\nAyşe staat op, pakt het krijt en lost de vergelijking in drie stappen op. De kat van de school kijkt verbaasd toe.\n\nNa de les belt ze haar moeder op. „Ik heb hem opgelost!” roept ze.",
+            "Thuis zet haar moeder brood en thee op de tafel. Ayşe pakt een potlood en een boek, want morgen is er weer een toets.\n\nMaar ’s avonds voelt ze zich een beetje ziek. Ze kijkt door het raam naar de regen en denkt aan de kat van school.",
+        ],
+        ayrik: [[
+            Ayrik(fiil: "staat", kacinci: 2, parcacik: "op", lemma: "opstaan"),
+            Ayrik(fiil: "lost", parcacik: "op", lemma: "oplossen"),
+            Ayrik(fiil: "kijkt", parcacik: "toe", lemma: "toekijken"),
+            Ayrik(fiil: "belt", parcacik: "op", lemma: "opbellen"),
+        ], []])
+
+    private static let weerbericht = OrnekMetin(
+        id: kimlik(7), baslik: "Weerbericht voor het weekend", kaynak: .yapistirma, once: 400 * gun,
+        sayfalar: [
+            "Weerbericht voor het weekend\n\nZaterdag blijft het grijs en koud, met af en toe een bui. Zondag schijnt de zon en wordt het iets warmer. Neem voor de zekerheid toch een paraplu mee.",
+        ],
+        ayrik: [[Ayrik(fiil: "neem", parcacik: "mee", lemma: "meenemen")]])
+
+    /// Örnek e-kitap: sayfaları ve ayrık fiilleri "Een natte maandag"ın iki sayfasından ve "Weerbericht voor
+    /// het weekend"in sayfasından; her sayfa bir bölümün başı.
+    private static let ornekKitap = OrnekMetin(
+        id: kitapKimligi, baslik: "Ayşes week", kaynak: .epub, once: 500 * gun,
+        sayfalar: natteMaandag.sayfalar + weerbericht.sayfalar, ayrik: natteMaandag.ayrik + weerbericht.ayrik,
+        bolumler: [MetinBolumu(baslik: "Maandag", ilkSayfa: 0), MetinBolumu(baslik: "Thuis", ilkSayfa: 1),
+                   MetinBolumu(baslik: "Het weekend", ilkSayfa: 2)])
 
     /// Örnek metinlerin bütün sözcükleri (küçük harfle yüzey biçimi). Ayrılabilen fiillerin
     /// ayrık geçişleri `OrnekMetin.ayrik`tadır.
@@ -237,6 +430,10 @@ public enum OrnekVeri {
         weerbericht:isim:het weekend:isim:het zaterdag:isim:de grijs:sifat koud:sifat af:zarf toe:zarf
         bui:isim:de zondag:isim:de schijnt>schijnen:fiil zon:isim:de iets:zarf warmer>warm:sifat
         zekerheid:isim:de toch:zarf paraplu:isim:de
+
+        zwaar:sifat blijven:fiil gelijk:sifat vind>vinden:fiil antwoord:isim:het
+
+        zij:islev genie:isim:het
         """)
 
     // MARK: Kelimeler

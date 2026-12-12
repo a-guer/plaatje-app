@@ -80,7 +80,8 @@ enum HataMetni {
     /// Uygulamanın geri kalanında (kart, sayfa çözümü) gösterilen kısa Türkçe ileti.
     static func genel(_ h: YZHatasi) -> String {
         switch h {
-        case .ayarYok, .yetkisiz: "Anahtar hatalı"
+        case .ayarYok: "Adres ya da ayar hatalı"
+        case .yetkisiz: "Anahtar hatalı"
         case .baglantiYok: "Sunucuya ulaşılamadı"
         case .kotaDoldu: "Sunucu şu an yoğun"
         case .sunucu: "Sunucu hatası"

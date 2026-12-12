@@ -4,6 +4,11 @@ name: mac
 # ve elle çalışır. Gizli depoda yalnız etiketle çalışır (kota).
 on:
   workflow_dispatch:
+    inputs:
+      sinama:
+        description: "swift test koşsun (yalnız ekran/paket yinelemesinde kapatılır)"
+        type: boolean
+        default: true
   push:
     branches: [main]
     tags: ['tas-*']
@@ -13,14 +18,15 @@ jobs:
     # Açık depoda her main itişinde bir kez (etiket itişi çift çalıştırmasın);
     # gizli depoda yalnız etiketle ya da elle (Mac kotası).
     if: (github.repository == 'a-guer/plaatje-app' && !startsWith(github.ref, 'refs/tags/')) || (github.repository != 'a-guer/plaatje-app' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'))
-    # macOS arm64 makinelerinde GitHub genelinde kapasite sıkıntısı var (2026-11/12):
-    # aynı iş Intel macOS 26'da da başlar; hangisi makine bulursa yapıtı o bırakır.
+    # macOS arm64 makinelerinde GitHub genelinde kapasite sıkıntısı var (2026-11/12).
+    # Açık depoda (ücretsiz) iki bacak: hangisi makine bulursa yapıtı o bırakır. Gizli
+    # developerguer/plaatje'de Mac dakikası ücretli: yalnız Intel bacağı (dmg zaten universal).
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        os: ${{ fromJSON(github.repository == 'a-guer/plaatje-app' && '["macos-26","macos-26-intel"]' || '["macos-26-intel"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -41,23 +47,26 @@ jobs:
           restore-keys: |
             mac-build-${{ matrix.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}-
 
-      - name: librsvg
-        run: brew install librsvg
-
       - name: Sına
-        run: swift test
+        if: github.event_name != 'workflow_dispatch' || inputs.sinama
+        timeout-minutes: 15
+        # Sırayla: paralel koşuda ağır CPU testleri (ZIP/DEFLATE, tarayıcı) ortak iş parçacıklarını ~45 sn tutuyor,
+        # süre sınırlı testler (SureSiniri, kuyruk) o arada uyanamıyordu (tas-3c).
+        run: swift test --no-parallel
 
       - name: Sürüm
         # Tek kaynak: depo kökündeki VERSION (scripts/surum.sh). paketle.sh da aynı dosyayı okur.
         run: echo "SURUM=$(scripts/surum.sh)" >> "$GITHUB_ENV"
 
       - name: Paketle
+        timeout-minutes: 15
         run: |
           scripts/paketle.sh
           test -f "paket/Plaatje-$SURUM.dmg"
 
       - name: SVG ölçümü (yerel ↔ WebKit)
         continue-on-error: true
+        timeout-minutes: 5
         run: |
           mkdir -p "$RUNNER_TEMP/olcum-svg" ekran/olcum
           cp docs/tasarim/ornek-svg/*.svg docs/tasarim/olcum/*.svg "$RUNNER_TEMP/olcum-svg/"
@@ -68,21 +77,26 @@ jobs:
 
       - name: Ekran görüntüleri
         continue-on-error: true
+        timeout-minutes: 40
         # Dolu ekranlar uygulamanın --ornek kitaplığıyla (ağsız); liste betikte. Sonda tam ekran:
         # uygulama --ornek ile açık, Finder'da gösterilmiş (Dock ve Finder simgesi, gerçek cam).
+        # Betiğin kendi bütçesi 35 dk (EKRAN_BUTCE); günlük yapıta da yazılır (ekran/gunluk.txt).
         run: |
-          EKRAN_FINDER=1 scripts/ekran-goruntuleri.sh paket/Plaatje.app ekran
+          mkdir -p ekran
+          EKRAN_FINDER=1 EKRAN_BUTCE=2100 scripts/ekran-goruntuleri.sh paket/Plaatje.app ekran 2>&1 | tee ekran/gunluk.txt
           ls -la ekran
           # SVG önbelleği üretildi mi?
           find "$HOME/Library/Caches/Plaatje" -name '*.png' | head -5 || true
 
       - name: Simge önizlemesi
+        # Depodaki hazır PNG'ler (scripts/simge-uret.sh): 1024, Dock (128), Finder liste (32).
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2
         run: |
-          rsvg-convert -w 1024 Sources/Plaatje/Resources/AppIcon.svg -o ekran/simge-1024.png
-          # Dock (128) ve Finder liste (32) boyutu: küçükte temiz mi?
-          for b in 128 32; do sips -Z "$b" ekran/simge-1024.png --out "ekran/simge-$b.png" >/dev/null; done
+          mkdir -p ekran
+          cp paket-simge/iconset/icon_512x512@2x.png ekran/simge-1024.png
+          cp paket-simge/iconset/icon_128x128.png ekran/simge-128.png
+          cp paket-simge/iconset/icon_32x32.png ekran/simge-32.png
 
       - name: .build önbelleği (kaydet)
         if: always()
@@ -99,5 +113,6 @@ jobs:
           path: |
             paket/Plaatje-*.dmg
             ekran/*.png
+            ekran/gunluk.txt
             ekran/olcum/*
           if-no-files-found: warn

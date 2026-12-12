@@ -141,8 +141,13 @@ private final class Temizleyici: NSObject, XMLParserDelegate {
             if useSayisi > enCokUse { gecersiz = true; parser.abortParsing(); return }
         }
         var kimlik: String?
-        for ad in attributeDict.keys.sorted() {
-            guard izinliOznitelikler.contains(ad), let deger = attributeDict[ad] else { continue }
+        // `xmlns:xlink` yazılmadığından `xlink:href` SVG 2'deki `href` olarak yazılır; ikisi birden varsa
+        // `href` kazanır (yinelenen öznitelik XML'i bozar).
+        let hrefVar = attributeDict["href"] != nil
+        for ad0 in attributeDict.keys.sorted() {
+            guard izinliOznitelikler.contains(ad0), let deger = attributeDict[ad0] else { continue }
+            if ad0 == "xlink:href" && hrefVar { continue }
+            let ad = ad0 == "xlink:href" ? "href" : ad0
             if ad == "xmlns" { continue }
             if (ad == "href" || ad == "xlink:href") && !(deger.hasPrefix("#") && duzKimlik(deger.dropFirst())) { continue }
             if deger.contains("\\") { continue }

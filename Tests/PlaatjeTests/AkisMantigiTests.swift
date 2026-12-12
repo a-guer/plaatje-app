@@ -66,6 +66,24 @@ import Testing
         // Atlanan öğelerden sonra gelen parça sıraları korunur.
         #expect(ogeler(metin, baslik: "Een natte maandag")[0].parca == 6)
     }
+
+    /// `akisOgeleri`nin başlık atlaması ile çekirdeğin `govdeBaslangici`si aynı kararı verir (R3-16).
+    @Test func baslikAtlamasiGovdeBaslangiciyleUyumlu() {
+        let durumlar: [(String, String?)] = [
+            ("Waarom?\n\nTekst volgt.", "Waarom?"), ("Klaar.\n\nTekst volgt.", "Klaar."),
+            ("\n\nTitel\n\nTekst volgt.", "Titel"), ("Titel\r\n\r\nTekst volgt.", "Titel"),
+            ("Titel\n \nTekst volgt.", "Titel"), ("Titel\nTekst volgt.", "Titel"),
+            ("Titel\n\n„Wie” zei hij.", "Titel"), ("Titel\n\nTekst", "Iets anders"),
+            ("Titel\n\n", "Titel"), ("Titel", "Titel"), ("Titel\n\nTekst", nil),
+        ]
+        for (metin, baslik) in durumlar {
+            let b = belirtecle(metin)
+            let parcalar = resimliMetin(belirtecler: b, cozum: nil, kelimeler: [:])
+            let atlandi = akisOgeleri(parcalar, baslik: baslik).count < akisOgeleri(parcalar).count
+            #expect(atlandi == (govdeBaslangici(belirtecler: b, baslik: baslik) > 0), "\(metin.debugDescription)")
+        }
+        #expect(ozet(ogeler("Waarom?\n\nTekst volgt.", baslik: "Waarom?")) == ["Tekst", "_", "volgt", "[.]"])
+    }
 }
 
 @Suite struct AkisYerlesimiTests {
@@ -289,6 +307,17 @@ import Testing
         // Sözcük kutusu (vurgu) yazının 4 pt üstünden başlar; resmin alt kenarı ona 4 pt biner.
         #expect(o.resimAltKenari == -OkumaOlculeri.vurguUstPayi + OkumaOlculeri.bindirme)
         #expect(OkumaOlculeri.bindirme == 4)
+    }
+
+    /// Hikâye altyazısı: tuvaldeki 48 pt satır (yazı × 3,2 olsa 58). 28 pt resim üst satırın yazısına değmez.
+    @Test func altyaziSatiriTuvaldeki48() {
+        let o = OkumaOlculeri(yazi: 18, kutu: 18, satir: 48)
+        #expect(o.satirYuksekligi == 48)
+        #expect(o.ustPay == 15)
+        #expect(o.resim(36) == 28)
+        #expect(o.ustSatiraPay(resim: o.resim(36)) >= 0)
+        #expect(OkumaOlculeri(yazi: 18).satirYuksekligi == 58)
+        #expect(OkumaOlculeri(yazi: 18, kutu: 18) != o)
     }
 
 }

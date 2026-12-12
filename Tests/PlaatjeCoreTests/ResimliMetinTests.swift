@@ -70,8 +70,37 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
 
 @Test func boyutKapanisiKullanilir() {
     let p = resimliMetin(belirtecler: metni, cozum: cozum, kelimeler: [opbellen: kayit(opbellen)],
-                         boyut: { _ in 30 })
+                         destek: { _ in .tanidik })
     #expect(p.first { $0.metin == "belt" }!.resimBoyutu == 30)
+}
+
+@Test func bilinenResimsiz() {
+    let p = resimliMetin(belirtecler: metni, cozum: cozum, kelimeler: [opbellen: kayit(opbellen)],
+                         destek: { _ in nil })
+    #expect(p.first { $0.metin == "belt" }!.resim == nil)
+}
+
+@Test func durumaGoreBoyut() {
+    let b = belirtecle("fiets krijt huis kat")
+    let c = SayfaCozumu(sozcukler: [soz(0, "fiets", .isim), soz(1, "krijt", .isim),
+                                    soz(2, "huis", .isim), soz(3, "kat", .isim)])
+    let fiets = KelimeAnahtari(lemma: "fiets", anlamNo: 1)
+    let krijt = KelimeAnahtari(lemma: "krijt", anlamNo: 1)
+    let huis = KelimeAnahtari(lemma: "huis", anlamNo: 1)
+    let kat = KelimeAnahtari(lemma: "kat", anlamNo: 1)
+    let kelimeler = [fiets: kayit(fiets, tur: .isim), krijt: kayit(krijt, tur: .isim),
+                     huis: kayit(huis, tur: .isim), kat: kayit(kat, tur: .isim)]
+    let durumlar: [KelimeAnahtari: OgrenmeDurumu] = [fiets: .tanidik, krijt: .oturdu, huis: .bilinen]
+    let p = resimliMetin(belirtecler: b, cozum: c, kelimeler: kelimeler,
+                         destek: { ResimDestegi.durum(durumlar[$0.id]) })
+    func ogeye(_ m: String) -> OkumaParcasi { p.first { $0.metin == m }! }
+    #expect(ogeye("fiets").resimBoyutu == 30)
+    #expect(ogeye("fiets").resimSaydamligi == 1)
+    #expect(ogeye("krijt").resimBoyutu == 20)
+    #expect(ogeye("krijt").resimSaydamligi == 0.55)
+    #expect(ogeye("huis").resim == nil)
+    #expect(ogeye("kat").resimBoyutu == 44)
+    #expect(ogeye("kat").resimSaydamligi == 1)
 }
 
 @Test func cumleSinirlari() {
@@ -83,4 +112,82 @@ private func kayit(_ a: KelimeAnahtari, tur: SozcukTuru = .fiil) -> KelimeKaydi 
     #expect(cumle(iceren: idx("ziens"), belirtecler: b) == "Tot ziens")
     #expect(cumle(iceren: 0, belirtecler: b) == "Hij slaapt.")
     #expect(cumle(iceren: 99, belirtecler: b) == "")
+}
+
+@Test func paragrafBaglami() {
+    // Çevirinin bağlamı: tıklanan sözcüğün paragrafı (iki satır sonu sınırdır; tek satır sonu değil).
+    let b = belirtecle("Een natte maandag\n\nOp maandag fietst Ayşe.\nHet regent hard.\n\n„Wie durft?” vraagt hij.")
+    func idx(_ m: String) -> Int { b.firstIndex { $0.metin == m }! }
+    #expect(paragraf(iceren: idx("regent"), belirtecler: b) == "Op maandag fietst Ayşe.\nHet regent hard.")
+    #expect(paragraf(iceren: idx("Op"), belirtecler: b) == "Op maandag fietst Ayşe.\nHet regent hard.")
+    #expect(paragraf(iceren: idx("natte"), belirtecler: b) == "Een natte maandag")
+    #expect(paragraf(iceren: idx("Wie"), belirtecler: b) == "„Wie durft?” vraagt hij.")
+    #expect(paragraf(iceren: idx("hij"), belirtecler: b) == "„Wie durft?” vraagt hij.")
+    // \r\n de satır sonudur.
+    let r = belirtecle("Eerste zin.\r\n\r\nTweede zin.")
+    #expect(paragraf(iceren: r.firstIndex { $0.metin == "Tweede" }!, belirtecler: r) == "Tweede zin.")
+    #expect(paragraf(iceren: 99, belirtecler: b) == "")
+}
+
+@Test func paragrafCumlesiParagraftaKalir() throws {
+    // R3-34: noktasız başlık ya da 0. sayfanın gizli başlığı sonraki cümleye katılmaz (K6: yalnız cümle).
+    let sayfa = OrnekVeri.metinler[0].sayfalar[0]
+    let b = belirtecle(sayfa)
+    func idx(_ m: String) -> Int { b.firstIndex { $0.metin == m }! }
+    #expect(cumle(iceren: idx("Op"), belirtecler: b).hasPrefix("Een natte maandag\n\n"))
+    let op = try #require(paragrafCumlesi(iceren: idx("Op"), belirtecler: b))
+    #expect(op.metin == "Op maandagochtend fietst Ayşe naar school.")
+    #expect(op.aralik.lowerBound == idx("Op"))
+    #expect(b[op.aralik.upperBound].metin.contains("."))
+    let baslik = try #require(paragrafCumlesi(iceren: idx("natte"), belirtecler: b))
+    #expect(baslik.metin == "Een natte maandag")
+    #expect(baslik.aralik == 0...idx("maandag"))
+    // Paragraf içindeki sıradan cümle değişmez (önbellek anahtarı örnek çeviriyle aynı).
+    let regenjas = try #require(paragrafCumlesi(iceren: idx("regenjas"), belirtecler: b))
+    #expect(regenjas.metin == cumle(iceren: idx("regenjas"), belirtecler: b))
+    #expect(regenjas.aralik == cumleAraligi(iceren: idx("regenjas"), belirtecler: b))
+
+    // Kolay örnek sayfası: "Hoofdstuk 3 · Lineaire formules" başlığı ilk gövde cümlesine girmez.
+    let k = belirtecle(OrnekVeri.kolaySayfasi)
+    let een = try #require(k.firstIndex { $0.metin == "Een" })
+    #expect(paragrafCumlesi(iceren: een, belirtecler: k)?.metin == "Een vergelijking is net als een weegschaal.")
+    let hoofdstuk = try #require(k.firstIndex { $0.metin == "Hoofdstuk" })
+    #expect(paragrafCumlesi(iceren: hoofdstuk, belirtecler: k)?.metin == "Hoofdstuk 3 · Lineaire formules")
+
+    // Sınır belirtecinde noktalama + paragraf + açılan tırnak; tek satır sonu cümleyi bölmez.
+    let t = belirtecle("Kop zonder punt\n\n„Wie durft?” vraagt hij.\nEn\nzij lacht")
+    #expect(paragrafCumlesi(iceren: t.firstIndex { $0.metin == "Wie" }!, belirtecler: t)?.metin == "„Wie durft?”")
+    #expect(paragrafCumlesi(iceren: t.firstIndex { $0.metin == "zij" }!, belirtecler: t)?.metin == "En\nzij lacht")
+    #expect(paragrafCumlesi(iceren: 999, belirtecler: t) == nil)
+}
+
+@Test func belirtecKimligiGosterilenMetni() {
+    // Çeviri baloncuğu yalnız açıldığı metinde geçerlidir: asıl ve kolay sürüm ayrı kimlik taşır.
+    let asil = OrnekVeri.metinler.first { $0.id == OrnekVeri.kolayMetinKimligi }!.sayfalar[0]
+    let kolay = OrnekVeri.kolaySayfasi
+    #expect(belirtecKimligi(belirtecle(asil)) == belirtecKimligi(belirtecle(asil)))
+    #expect(belirtecKimligi(belirtecle(asil)) == kararliOzet(asil))
+    #expect(belirtecKimligi(belirtecle(asil)) != belirtecKimligi(belirtecle(kolay)))
+    #expect(belirtecKimligi([]) == kararliOzet(""))
+}
+
+@Test func cizimTuruKurali() {
+    // Tek kural (I2): işlev sözcüğü, özel ad ve sayı çizilmez; geri kalan her tür çizilir.
+    let cizilmez: [SozcukTuru] = [.islev, .ozelAd, .sayi]
+    let cizilir: [SozcukTuru] = [.isim, .fiil, .sifat, .zarf, .diger]
+    #expect(cizilmez.allSatisfy { !$0.cizilir })
+    #expect(cizilir.allSatisfy { $0.cizilir })
+}
+
+@Test func sayiIcinResimYok() {
+    // Eski bir çizimi olan sayı sözcüğü okumada resim taşımaz (KelimeServisi sayı çizmez).
+    let drie = KelimeAnahtari(lemma: "drie", anlamNo: 1)
+    let kat = KelimeAnahtari(lemma: "kat", anlamNo: 1)
+    let b = belirtecle("Drie katten.")
+    let c = SayfaCozumu(sozcukler: [soz(0, "drie", .sayi), soz(1, "kat", .isim, artikel: .de)])
+    let p = resimliMetin(belirtecler: b, cozum: c,
+                         kelimeler: [drie: kayit(drie, tur: .sayi), kat: kayit(kat, tur: .isim)])
+    #expect(p.first { $0.metin == "Drie" }!.anahtar == drie)
+    #expect(p.first { $0.metin == "Drie" }!.resim == nil)
+    #expect(p.first { $0.metin == "katten" }!.resim != nil)
 }

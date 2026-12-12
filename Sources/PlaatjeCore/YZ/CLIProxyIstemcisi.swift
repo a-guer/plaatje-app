@@ -19,14 +19,38 @@ public struct URLSessionTasiyici: HTTPTasiyici {
     }
 
     public func gonder(_ istek: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        try await withCheckedThrowingContinuation { devam in
-            let gorev = oturum.dataTask(with: istek) { veri, yanit, hata in
-                if let hata { devam.resume(throwing: hata) }
-                else if let veri, let http = yanit as? HTTPURLResponse { devam.resume(returning: (veri, http)) }
-                else { devam.resume(throwing: URLError(.badServerResponse)) }
+        let kutu = GorevKutusu()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { devam in
+                let gorev = oturum.dataTask(with: istek) { veri, yanit, hata in
+                    if let hata { devam.resume(throwing: hata) }
+                    else if let veri, let http = yanit as? HTTPURLResponse { devam.resume(returning: (veri, http)) }
+                    else { devam.resume(throwing: URLError(.badServerResponse)) }
+                }
+                kutu.koy(gorev)
+                gorev.resume()
             }
-            gorev.resume()
+        } onCancel: {
+            // İptal (ya da istemcinin süre sınırı) uçuştaki isteği gerçekten durdurur.
+            kutu.iptal()
         }
+    }
+}
+
+/// `dataTask`ı iptal işleyicisine taşır; iptal görevden önce gelirse görev gelince iptal edilir.
+private final class GorevKutusu: @unchecked Sendable {
+    private let kilit = NSLock()
+    private var gorev: URLSessionDataTask?
+    private var iptalEdildi = false
+
+    func koy(_ g: URLSessionDataTask) {
+        let hemen = kilit.withLock { gorev = g; return iptalEdildi }
+        if hemen { g.cancel() }
+    }
+
+    func iptal() {
+        let g = kilit.withLock { iptalEdildi = true; return gorev }
+        g?.cancel()
     }
 }
 
@@ -53,6 +77,34 @@ public struct CLIProxyIstemcisi: MesajGonderici, CustomStringConvertible, Custom
         let usage: Kullanim?
     }
 
+    /// URLError → YZHatasi. Yalnız yeniden denemeyle düzelmeyen ayar hataları (geçersiz adres, desteklenmeyen
+    /// şema, ATS, sertifika) `.ayarYok`; geri kalan her şey geçici `.baglantiYok`. İptal `CancellationError` olur.
+    static func esle(_ kod: URLError.Code) -> Error {
+        switch kod {
+        case .cancelled:
+            return CancellationError()
+        case .badURL, .unsupportedURL, .appTransportSecurityRequiresSecureConnection,
+             .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
+             .serverCertificateNotYetValid, .clientCertificateRejected, .clientCertificateRequired:
+            return YZHatasi.ayarYok
+        default:
+            return YZHatasi.baglantiYok
+        }
+    }
+
+    /// Taşıyıcıyı çağırır; `sinir` verildiyse duvar saati dolunca isteği iptal edip `.timedOut` fırlatır.
+    private func tasi(_ r: URLRequest, sinir: Duration?) async throws -> (Data, HTTPURLResponse) {
+        let tasiyici = self.tasiyici
+        guard let sinir else { return try await tasiyici.gonder(r) }
+        return try await withThrowingTaskGroup(of: (Data, HTTPURLResponse)?.self) { grup in
+            grup.addTask { try await tasiyici.gonder(r) }
+            grup.addTask { try await Task.sleep(for: sinir); return nil }
+            defer { grup.cancelAll() }
+            guard let ilk = try await grup.next(), let sonuc = ilk else { throw URLError(.timedOut) }
+            return sonuc
+        }
+    }
+
     public func gonder(_ istek: MesajIstegi) async throws -> MesajYaniti {
         var r = URLRequest(url: adres.appendingPathComponent("v1/messages"))
         r.httpMethod = "POST"
@@ -62,20 +114,20 @@ public struct CLIProxyIstemcisi: MesajGonderici, CustomStringConvertible, Custom
         r.setValue("application/json", forHTTPHeaderField: "content-type")
         do { r.httpBody = try JSONEncoder().encode(istek) } catch { throw YZHatasi.bicim }
 
+        if let sinir = istek.zamanAsimi {
+            r.timeoutInterval = Double(sinir.components.seconds) + Double(sinir.components.attoseconds) / 1e18
+        }
+
         let veri: Data
         let http: HTTPURLResponse
         do {
-            (veri, http) = try await tasiyici.gonder(r)
+            (veri, http) = try await tasi(r, sinir: istek.zamanAsimi)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch let hata as URLError {
-            switch hata.code {
-            case .notConnectedToInternet, .cannotConnectToHost, .timedOut, .networkConnectionLost, .cannotFindHost:
-                throw YZHatasi.baglantiYok
-            case .cancelled:
-                throw CancellationError()
-            default:
-                // badURL, unsupportedURL, ATS, TLS vb. kalıcı ayar hataları; yeniden denemekle düzelmez.
-                throw YZHatasi.ayarYok
-            }
+            throw Self.esle(hata.code)
+        } catch {
+            throw YZHatasi.baglantiYok
         }
 
         switch http.statusCode {

@@ -62,7 +62,12 @@ func akisOgeleri(_ parcalar: [OkumaParcasi], baslik: String? = nil) -> [AkisOges
         }
     }
     sonuc = paragraflariSadelestir(sonuc)
-    if let baslik { sonuc = basligiAtla(sonuc, baslik: baslik) }
+    // Başlık kararı çekirdekte tek yerde verilir (R3-16); burada yalnız ilk paragrafa kadar atılır.
+    if let baslik,
+       govdeBaslangici(belirtecler: parcalar.map { Belirtec(metin: $0.metin, kelimeMi: $0.kelimeMi) },
+                       baslik: baslik) > 0 {
+        sonuc = basligiAtla(sonuc)
+    }
     return sonuc
 }
 
@@ -90,11 +95,9 @@ private func paragraflariSadelestir(_ ogeler: [AkisOgesi]) -> [AkisOgesi] {
     return sonuc
 }
 
-private func basligiAtla(_ ogeler: [AkisOgesi], baslik: String) -> [AkisOgesi] {
+/// İlk paragrafa (başlık satırı) kadar olan öğeleri atar. Atılıp atılmayacağına `govdeBaslangici` karar verir.
+private func basligiAtla(_ ogeler: [AkisOgesi]) -> [AkisOgesi] {
     guard let p = ogeler.firstIndex(where: { $0.tur == .paragraf }) else { return ogeler }
-    let ilk = ogeler[..<p].map(\.metin).joined().trimmingCharacters(in: .whitespacesAndNewlines)
-    let hedef = baslik.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !hedef.isEmpty, ilk == hedef else { return ogeler }
     return Array(ogeler[(p + 1)...])
 }
 
@@ -377,14 +380,17 @@ struct OkumaOlculeri: Equatable, Sendable {
     let yazi: CGFloat
     /// Yazı kutusu yüksekliği (çıkıntı + iniş). Newsreader'da 1 em (hhea 1470 + 530 / 2000).
     let kutu: CGFloat
+    /// Verilirse yazı × 3,2 yerine bu satır yüksekliği (Hikâye altyazısı: tuvaldeki 48).
+    let satir: CGFloat?
 
-    init(yazi: CGFloat, kutu: CGFloat? = nil) {
+    init(yazi: CGFloat, kutu: CGFloat? = nil, satir: CGFloat? = nil) {
         self.yazi = yazi
         self.kutu = kutu ?? yazi
+        self.satir = satir
     }
 
-    /// Sabit satır yüksekliği: yazı × 3,2, tam noktaya yuvarlanmış.
-    var satirYuksekligi: CGFloat { (yazi * 3.2).rounded() }
+    /// Sabit satır yüksekliği: verilmişse `satir`, değilse yazı × 3,2, tam noktaya yuvarlanmış.
+    var satirYuksekligi: CGFloat { satir ?? (yazi * 3.2).rounded() }
     /// Yazı kutusunun satırın üstünden uzaklığı.
     var ustPay: CGFloat { ((satirYuksekligi - kutu) / 2).rounded() }
     var paragrafAraligi: CGFloat { (yazi * 0.35).rounded() }

@@ -44,7 +44,7 @@ import PlaatjeCore
     }
 
     @Test func eksikDegerVeBilinmeyenBolum() {
-        let b = Baslatma(argumanlar: ["Plaatje", "--ekran", "koy", "--veri"])
+        let b = Baslatma(argumanlar: ["Plaatje", "--ekran", "boyle-bolum-yok", "--veri"])
         #expect(b.ekran == nil)
         #expect(b.veriKoku == nil)
         #expect(!b.ekranModu)
@@ -77,6 +77,220 @@ import PlaatjeCore
         #expect(b("oku").sayfa == nil)
         // Ekran modu dışında zorlama yok.
         #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "oku-hata"]).okuZorlamasi == nil)
+    }
+
+    /// Dinle ekranları okuyucuyu açar; Ayarlar'a giden tek durum `ayarlar` (K11).
+    @Test func dinleVeAyarEkranlari() {
+        func b(_ ad: String, _ ek: [String] = []) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png"] + ek)
+        }
+        #expect(b("oku-dinle").ekran == .okuDinle)
+        #expect(b("oku-ses-yok").ekran == .okuSesYok)
+        for ad in ["oku-dinle", "oku-ses-yok"] {
+            #expect(b(ad).ekran?.okuMu == true)
+            #expect(b(ad).ekran?.kartMi == false)
+            #expect(b(ad).ekran?.ayarlarMi == false)
+            #expect(b(ad).okuZorlamasi == nil)
+        }
+        #expect(b("ayarlar").ekran?.ayarlarMi == true)
+        for ad in ["oku", "kart", "kitaplik", "koy", "yuruyus", "ilk-tarama"] {
+            #expect(b(ad).ekran?.ayarlarMi == false)
+        }
+        // Sekme ve sesler.
+        #expect(b("ayarlar", ["--ayar-bolumu", "ses"]).ayarBolumu == .ses)
+        #expect(b("ayarlar", ["--ayar-bolumu", "veri"]).ayarBolumu == .veri)
+        #expect(b("ayarlar", ["--ayar-bolumu", "baglanti"]).ayarBolumu == .baglanti)
+        #expect(b("ayarlar", ["--ayar-bolumu", "ogrenme"]).ayarBolumu == .ogrenme)
+        #expect(b("ayarlar", ["--ayar-bolumu", "hikaye"]).ayarBolumu == nil)
+        #expect(b("ayarlar").ayarBolumu == nil)
+        #expect(b("oku-dinle", ["--sesler", "premium"]).sesler == .premium)
+        #expect(b("oku-ses-yok", ["--sesler", "yok"]).sesler == .yok)
+        #expect(b("ayarlar", ["--sesler", "basit", "--ayar-bolumu", "ses"]).sesler == .basit)
+        #expect(b("ayarlar", ["--sesler", "basit", "--ayar-bolumu", "ses"]).ayarBolumu == .ses)
+        #expect(b("oku", ["--sesler", "cok"]).sesler == nil)
+        #expect(b("oku").sesler == nil)
+    }
+
+    /// Kolaylaştır ekranları okuyucuyu kolay sürümlü örnek metinle açar; hazırlanma ve bağlantısızlık
+    /// bellekte zorlanır (yalnız ekran modunda).
+    @Test func kolayEkranlari() {
+        func b(_ ad: String) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png", "--ornek"])
+        }
+        #expect(b("oku-kolay").ekran == .okuKolay)
+        #expect(b("oku-kolaylastiriliyor").ekran == .okuKolaylastiriliyor)
+        #expect(b("oku-kolay-baglantisiz").ekran == .okuKolayBaglantisiz)
+        for ad in ["oku-kolay", "oku-kolaylastiriliyor", "oku-kolay-baglantisiz"] {
+            #expect(b(ad).ekran?.okuMu == true)
+            #expect(b(ad).ekran?.kolayMetinMi == true)
+            #expect(b(ad).ekran?.kartMi == false)
+            #expect(b(ad).okuZorlamasi == nil)
+        }
+        #expect(b("oku-kolay").kolayZorlamasi == nil)
+        #expect(b("oku-kolaylastiriliyor").kolayZorlamasi == .hazirlaniyor)
+        #expect(b("oku-kolay-baglantisiz").kolayZorlamasi == .baglantisiz)
+        for ad in ["oku", "oku-dinle", "kitaplik", "kart"] { #expect(b(ad).ekran?.kolayMetinMi == false) }
+        // Ekran modu dışında zorlama yok.
+        #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "oku-kolaylastiriliyor"]).kolayZorlamasi == nil)
+    }
+
+    /// Web bağlantısı durumları Kitaplık'ta açılır (R3-7: bölüm açıkça listelenir).
+    @Test func baglantiEkranlari() {
+        func b(_ ad: String) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png", "--ornek"])
+        }
+        #expect(b("kitaplik-baglanti").ekran == .kitaplikBaglanti)
+        #expect(b("kitaplik-baglanti-hata").ekran == .kitaplikBaglantiHata)
+        for ad in ["kitaplik-baglanti", "kitaplik-baglanti-hata"] {
+            #expect(b(ad).ekran?.okuMu == false)
+            #expect(b(ad).ekran?.kartMi == false)
+            #expect(b(ad).ekran?.kolayMetinMi == false)
+            #expect(b(ad).ekran?.ceviriMi == false)
+        }
+        #expect(b("kitaplik-baglanti").baglantiZorlamasi == .indiriliyor)
+        #expect(b("kitaplik-baglanti-hata").baglantiZorlamasi == .hata)
+        #expect(b("kitaplik").baglantiZorlamasi == nil)
+        // Ekran modu dışında zorlama yok.
+        #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "kitaplik-baglanti"]).baglantiZorlamasi == nil)
+    }
+
+    /// Yedek ekranları (R3-7): onay Ayarlar'ın Veri sekmesinde açılır, açılış notu Kitaplık'ta. `ayarlarMi`
+    /// yalnız iki Ayarlar durumunda doğrudur. `--geri-yukle-bekle` yalnız pozitif bir pid alır.
+    @Test func yedekEkranlariVeBekleme() {
+        func b(_ ad: String, _ ek: [String] = []) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png", "--ornek"] + ek)
+        }
+        #expect(b("ayarlar-geri-yukle-onay").ekran == .ayarlarGeriYukleOnay)
+        #expect(b("kitaplik-yedek-yuklendi").ekran == .kitaplikYedekYuklendi)
+        for ad in ["ayarlar-geri-yukle-onay", "kitaplik-yedek-yuklendi"] {
+            #expect(b(ad).ekran?.okuMu == false)
+            #expect(b(ad).ekran?.kartMi == false)
+        }
+        #expect(b("ayarlar-geri-yukle-onay").ekran?.ayarlarMi == true)
+        #expect(b("kitaplik-yedek-yuklendi").ekran?.ayarlarMi == false)
+        let ayarlar = Baslatma.EkranBolumu.allCases.filter(\.ayarlarMi)
+        #expect(ayarlar == [.ayarlar, .ayarlarGeriYukleOnay])
+        // Onay kendi sekmesini seçer; `--ayar-bolumu` her zaman önce gelir.
+        #expect(b("ayarlar-geri-yukle-onay").ayarSekmesi == .veri)
+        #expect(b("ayarlar", ["--ayar-bolumu", "veri"]).ayarSekmesi == .veri)
+        #expect(b("ayarlar").ayarSekmesi == nil)
+        #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "ayarlar-geri-yukle-onay"]).ayarSekmesi == nil)
+
+        #expect(Baslatma(argumanlar: ["Plaatje", "--geri-yukle-bekle", "4242"]).geriYukleBekle == 4242)
+        #expect(Baslatma(argumanlar: ["Plaatje", "--geri-yukle-bekle", "0"]).geriYukleBekle == nil)
+        #expect(Baslatma(argumanlar: ["Plaatje", "--geri-yukle-bekle", "x", "--ornek"]).ornek)
+        #expect(Baslatma(argumanlar: ["Plaatje", "--geri-yukle-bekle"]).geriYukleBekle == nil)
+        #expect(Baslatma(argumanlar: ["Plaatje"]).geriYukleBekle == nil)
+    }
+
+    /// R3-26: yedekteki `nil` ayar silinir, aralık dışı değer kırpılır; okunan değerler geri yazılabilir.
+    @Test @MainActor func yedekAyarlariGidipGelir() throws {
+        #expect(Ayarlar.sesAnahtari == Seslendirici.sesAnahtari)
+        #expect(Ayarlar.hizAnahtari == Seslendirici.hizAnahtari)
+        let ad = "plaatje-test-\(UUID().uuidString)"
+        let d = try #require(UserDefaults(suiteName: ad))
+        defer { d.removePersistentDomain(forName: ad) }
+        #expect(Ayarlar.yedekAyarlari(d) == YedekAyarlari())
+
+        let tam = YedekAyarlari(adres: "http://127.0.0.1:8317", eszamanli: 3, gunlukSinir: 90,
+                                taramaDurumu: .tamamlandi, okumaYaziBoyutu: 21,
+                                sesKimligi: "com.apple.voice.premium.nl-NL.Xander", konusmaHizi: .normal)
+        Ayarlar.uygula(tam, d)
+        #expect(Ayarlar.yedekAyarlari(d) == tam)
+        #expect(Ayarlar.oku(d).adres == "http://127.0.0.1:8317")
+        #expect(d.string(forKey: Ayarlar.sesAnahtari) == "com.apple.voice.premium.nl-NL.Xander")
+
+        Ayarlar.uygula(YedekAyarlari(adres: "  ", eszamanli: 99, gunlukSinir: 1, okumaYaziBoyutu: 40), d)
+        let kirpilmis = Ayarlar.yedekAyarlari(d)
+        #expect(kirpilmis.adres == nil)
+        #expect(kirpilmis.eszamanli == Ayarlar.eszamanliAraligi.upperBound)
+        #expect(kirpilmis.gunlukSinir == Ayarlar.sinirAraligi.lowerBound)
+        #expect(kirpilmis.okumaYaziBoyutu == 26)
+        // Yedekte olmayan ayarlar silinir: tarama durumu `tarama.json`'dan türetilir, ses ve hız varsayılan.
+        for anahtar in [Ayarlar.adresAnahtari, Ayarlar.taramaAnahtari, Ayarlar.sesAnahtari, Ayarlar.hizAnahtari] {
+            #expect(d.object(forKey: anahtar) == nil, "\(anahtar)")
+        }
+    }
+
+    @Test func koyEkranlari() {
+        func b(_ ek: [String]) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", "koy", "--cikti", "/tmp/a.png", "--ornek"] + ek)
+        }
+        #expect(b([]).ekran == .koy)
+        #expect(b([]).ekran?.okuMu == false)
+        #expect(b([]).ekran?.kartMi == false)
+        #expect(b([]).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
+        #expect(b(["--yuruyus", "3"]).koyYuruyus == 3)
+        #expect(b(["--yuruyus", "-1"]).koyYuruyus == nil)
+        #expect(b([]).koyYuruyus == nil)
+        #expect(b(["--koy-fare", "ontbijt"]).koyFare == "ontbijt")
+        #expect(b(["--ornek-kalabalik", "320", "--yuruyus", "40"]).ornekKalabalik == 320)
+        #expect(b(["--ornek-kalabalik", "320", "--yuruyus", "40"]).koyYuruyus == 40)
+        #expect(b(["--ornek-kalabalik", "0"]).ornekKalabalik == nil)
+    }
+
+    @Test func yuruyusEkranlari() {
+        func b(_ ek: [String]) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", "yuruyus", "--cikti", "/tmp/a.png", "--ornek"] + ek)
+        }
+        #expect(b([]).ekran == .yuruyus)
+        // Yürüyüş Oku değildir: okuyucu açılmaz.
+        #expect(b([]).ekran?.okuMu == false)
+        #expect(b([]).ekran?.kartMi == false)
+        #expect(b([]).yuruyusYonu == nil)
+        #expect(!b([]).yuruyusCevap && !b([]).yuruyusBitti)
+        #expect(b(["--yuruyus-yon", "kelimeden"]).yuruyusYonu == .kelimeden)
+        #expect(b(["--yuruyus-yon", "resimden"]).yuruyusYonu == .resimden)
+        #expect(b(["--yuruyus-yon", "yukaridan"]).yuruyusYonu == nil)
+        #expect(b(["--yuruyus-cevap"]).yuruyusCevap)
+        #expect(b(["--yuruyus-bitti"]).yuruyusBitti)
+        // Köyün `--yuruyus <adım>` bayrağı yürüyüş bayraklarıyla karışmaz.
+        #expect(b(["--yuruyus-cevap"]).koyYuruyus == nil)
+    }
+
+    @Test func ilkEkranlari() {
+        func b(_ ad: String) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png"])
+        }
+        #expect(b("ilk-tarama").ekran == .ilkTarama)
+        #expect(b("ilk-sonuc").ekran == .ilkSonuc)
+        // İlk açılış Oku değildir: okuyucu ve kart açılmaz.
+        for ad in ["ilk-tarama", "ilk-sonuc"] {
+            #expect(b(ad).ekran?.ilkMi == true)
+            #expect(b(ad).ekran?.okuMu == false)
+            #expect(b(ad).ekran?.kartMi == false)
+            #expect(b(ad).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800))
+        }
+        #expect(b("koy").ekran?.ilkMi == false)
+    }
+
+    /// Hikâye ekranları (Plan 4): okuyucu açılmaz (R4-25); zorlama yalnız ekran modunda, `hikaye` ve
+    /// `hikaye-ayarsiz` zorlamasız.
+    @Test func hikayeEkranlari() {
+        func b(_ ad: String, _ ek: [String] = []) -> Baslatma {
+            Baslatma(argumanlar: ["Plaatje", "--ekran", ad, "--cikti", "/tmp/a.png"] + ek)
+        }
+        let tablo: [(String, Baslatma.EkranBolumu, Baslatma.HikayeZorlamasi?)] = [
+            ("hikaye", .hikaye, nil), ("hikaye-turkce", .hikayeTurkce, .turkce),
+            ("hikaye-ciziliyor", .hikayeCiziliyor, .ciziliyor), ("hikaye-hazirlaniyor", .hikayeHazirlaniyor, .hazirlaniyor),
+            ("hikaye-bos", .hikayeBos, .bos), ("hikaye-ayarsiz", .hikayeAyarsiz, nil),
+            ("hikaye-ses-yok", .hikayeSesYok, .sesYok),
+        ]
+        for (ad, bolum, zorlama) in tablo {
+            #expect(b(ad).ekran == bolum, "\(ad)")
+            #expect(b(ad).ekran?.hikayeMi == true, "\(ad)")
+            #expect(b(ad).ekran?.okuMu == false, "\(ad)")
+            #expect(b(ad).ekran?.kartMi == false, "\(ad)")
+            #expect(b(ad).ekran?.ayarlarMi == false, "\(ad)")
+            #expect(b(ad).ekran?.pencereBoyutu == CGSize(width: 1280, height: 800), "\(ad)")
+            #expect(b(ad).hikayeZorlamasi == zorlama, "\(ad)")
+            #expect(b(ad).kartZorlamasi == nil && b(ad).okuZorlamasi == nil, "\(ad)")
+        }
+        #expect(b("hikaye-ses-yok", ["--sesler", "yok"]).sesler == .yok)
+        for ad in ["oku", "kart", "kitaplik", "koy", "ayarlar"] { #expect(b(ad).ekran?.hikayeMi == false) }
+        #expect(b("oku").hikayeZorlamasi == nil)
+        // Ekran modu değilse zorlama yok.
+        #expect(Baslatma(argumanlar: ["Plaatje", "--ekran", "hikaye-bos"]).hikayeZorlamasi == nil)
     }
 
     @Test func kartEkranlari() {
@@ -168,6 +382,26 @@ private struct SabitGonderici: MesajGonderici {
     }
 }
 
+@Suite struct AyarDosyasiSilmeTests {
+    @Test func yalnizVerilenDosyaSilinir() throws {
+        let klasor = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: klasor, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: klasor) }
+        let dosya = klasor.appendingPathComponent("plaatje-ayarlar.json")
+        let komsu = klasor.appendingPathComponent("baska.json")
+        try Data("{}".utf8).write(to: dosya)
+        try Data("{}".utf8).write(to: komsu)
+        #expect(AyarIceAktar.dosyayiSil(dosya))
+        #expect(!FileManager.default.fileExists(atPath: dosya.path))
+        #expect(FileManager.default.fileExists(atPath: komsu.path))
+        // Yok olan dosya ve klasör: hiçbir şey silinmez.
+        #expect(!AyarIceAktar.dosyayiSil(dosya))
+        #expect(!AyarIceAktar.dosyayiSil(klasor))
+        #expect(FileManager.default.fileExists(atPath: klasor.path))
+        #expect(!AyarIceAktar.dosyayiSil(URL(string: "https://example.invalid/a.json")!))
+    }
+}
+
 @Suite struct BaglantiTestiTests {
     @Test func istekKucukHaiku() {
         let i = BaglantiTesti.istek
@@ -187,7 +421,7 @@ private struct SabitGonderici: MesajGonderici {
     }
 
     @Test func genelHataMetinleri() {
-        #expect(HataMetni.genel(.ayarYok) == "Anahtar hatalı")
+        #expect(HataMetni.genel(.ayarYok) == "Adres ya da ayar hatalı")
         #expect(HataMetni.genel(.yetkisiz) == "Anahtar hatalı")
         #expect(HataMetni.genel(.baglantiYok) == "Sunucuya ulaşılamadı")
     }
@@ -203,6 +437,26 @@ private struct SabitGonderici: MesajGonderici {
         #expect(m?.baslik == "Brief van school")
         #expect(m?.kaynak == .yapistirma)
         #expect((m?.sayfalar.count ?? 0) >= 1)
+    }
+
+    /// Web sayfasının başlığı ilk satırın yerine geçer (60 karakter kuralıyla); adres metne yazılır.
+    @Test func verilenBaslikVeAdres() {
+        let m = metinOlustur("Eerste regel van de tekst\nTweede regel", kaynak: .baglanti,
+                             baslik: "  Meer kinderen fietsen naar school ", adres: "https://nos.nl/artikel/2563412")
+        #expect(m?.baslik == "Meer kinderen fietsen naar school")
+        #expect(m?.adres == "https://nos.nl/artikel/2563412")
+        #expect(m?.kaynak == .baglanti)
+        let uzun = String(repeating: "woord ", count: 20)
+        let kisa = metinOlustur("Tekst", kaynak: .baglanti, baslik: uzun)?.baslik
+        #expect(kisa == metinBasligi(uzun))
+        #expect(kisa?.hasSuffix("…") == true)
+        #expect((kisa?.count ?? 99) <= 61)
+        // Boş başlık yok sayılır: ilk dolu satır kalır. Adressiz metnin adresi yok.
+        let bos = metinOlustur("Brief van school\nBeste ouders", kaynak: .yapistirma, baslik: " \n ")
+        #expect(bos?.baslik == "Brief van school")
+        #expect(bos?.adres == nil)
+        // Metin boşsa başlık onu kurtarmaz.
+        #expect(metinOlustur("  ", kaynak: .baglanti, baslik: "Titel") == nil)
     }
 
     @Test func uzunBaslikSozcukSinirindaKisalir() {

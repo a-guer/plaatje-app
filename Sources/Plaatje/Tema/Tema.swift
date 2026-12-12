@@ -21,8 +21,14 @@ enum Tema {
         static var maviParilti: Color { ikili(0xCFE0F0, 0x1E2A36) }
         /// Kenar çubuğunda seçili satır: açıkta beyaz %85.
         static var secili: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.85, koyuAlfa: 0.14) }
+        /// İki parçalı seçimin (Asıl / Kolay) seçili parçası: açıkta beyaz %90; koyuda mürekkep okunur
+        /// kalsın diye beyaz %16.
+        static var seciliParca: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.90, koyuAlfa: 0.16) }
         /// Kart yüzeyi: açıkta beyaz %72 (tuvaldeki metin kartı).
         static var kartYuzeyi: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.72, koyuAlfa: 0.07) }
+        /// Kitaplık'taki bağlantı alanının zemini: açıkta beyaz %90 (tuval); koyuda açık yazı okunur kalsın
+        /// diye beyaz %8.
+        static var baglantiZemini: Color { ikili(0xFFFFFF, 0xFFFFFF, acikAlfa: 0.9, koyuAlfa: 0.08) }
         /// Kelime kartının cam tonu: tuvaldeki sütlü beyaz cam (açıkta beyaz %40), koyuda koyu kâğıt %35.
         static var kartCami: Color { ikili(0xFFFFFF, 0x1C1F22, acikAlfa: 0.40, koyuAlfa: 0.35) }
         /// Belirgin düğme dolgusu: açıkta mürekkep; koyuda beyaz yazı okunur kalsın diye koyu yeşil
